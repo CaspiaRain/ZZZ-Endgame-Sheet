@@ -5,14 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>绝区零深渊一图流生成器 · ZZZ Endgame Sheet</title>
 
-  <!-- Google Fonts: Noto Sans SC & Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap"
-    rel="stylesheet"
-  />
-
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -21,14 +13,23 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Noto Sans SC"', '"Microsoft YaHei"', '"Inter"', 'sans-serif'],
+            sans: [
+              '"PingFang SC"',
+              '"Microsoft YaHei"',
+              '"Noto Sans SC"',
+              '"Hiragino Sans GB"',
+              '-apple-system',
+              'BlinkMacSystemFont',
+              '"Segoe UI"',
+              'sans-serif',
+            ],
           },
         },
       },
     };
   </script>
 
-  <!-- html-to-image for 2x crisp PNG export and clipboard copy (with unpkg fallback) -->
+  <!-- html-to-image for HD PNG export and clipboard copy (with unpkg fallback) -->
   <script
     src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js"
     onerror="this.onerror=null;this.src='https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.min.js';"
@@ -109,7 +110,7 @@
       }
     }
 
-    /* Keep #export-canvas mounted offscreen when in Adaptive Reading View so 2x export always works */
+    /* Keep #export-canvas mounted offscreen when in Adaptive Reading View so export always works */
     .sheet-offscreen {
       position: fixed !important;
       left: -20000px !important;
@@ -117,6 +118,18 @@
       pointer-events: none !important;
       visibility: visible !important;
       opacity: 1 !important;
+      overflow: visible !important;
+    }
+
+    /* Temporarily bring offscreen sheet into viewport behind UI during capture so browser paints all layers */
+    .sheet-capturing {
+      position: fixed !important;
+      left: 0 !important;
+      top: 0 !important;
+      z-index: -10 !important;
+      opacity: 0.01 !important;
+      pointer-events: none !important;
+      visibility: visible !important;
       overflow: visible !important;
     }
   </style>
@@ -442,7 +455,7 @@
       </div>
     </section>
 
-    <!-- Responsive Scaled Infographic Sheet Wrapper (Kept mounted offscreen in Reader View for 2x export) -->
+    <!-- Responsive Scaled Infographic Sheet Wrapper (Kept mounted offscreen in Reader View for HD export) -->
     <div id="preview-viewport" class="w-full overflow-x-auto flex justify-center">
       <div id="scale-outer" class="relative shrink-0">
         <div id="scale-wrapper" class="origin-top-left">
@@ -743,6 +756,20 @@
       return Math.floor(Number(num) || 0).toLocaleString('en-US');
     }
 
+    function formatExportError(err) {
+      if (!err) return '未知渲染错误';
+      if (typeof err === 'string') return err;
+      if (err.message) return err.message;
+      if (typeof Event !== 'undefined' && err instanceof Event) {
+        return '图像或资源加载中断 (' + (err.type || 'Event') + ')，建议刷新后重试';
+      }
+      try {
+        return JSON.stringify(err);
+      } catch (_) {
+        return String(err);
+      }
+    }
+
     function showToast(message, type = 'info') {
       const clsMap = {
         info: 'bg-[#161324] border-[#3d3361] text-[#efeafd]',
@@ -758,7 +785,7 @@
         el.style.opacity = '0';
         el.style.transform = 'translateY(8px)';
         setTimeout(() => el.remove(), 300);
-      }, 3200);
+      }, 3400);
     }
 
     function showError(msg) {
@@ -832,7 +859,6 @@
         const mainUrl = ASSET_BASE + '/' + encodeURIComponent(base) + '.webp';
         if (!urls.includes(mainUrl)) urls.push(mainUrl);
 
-        // If basename ends with _EX or _HC (e.g. Monster_Larval_EX), also try stripped base
         if (/(?:_EX|_HC)$/i.test(base)) {
           const stripped = base.replace(/(?:_EX|_HC)$/i, '');
           if (stripped) {
@@ -877,7 +903,6 @@
     function parseRichText(raw) {
       if (!raw) return '';
       let text = String(raw);
-      // Cleanly strip <IconMap:...> and <Term:...> wrappers without stray brackets
       text = text.replace(/<IconMap:[^>]*>/gi, '');
       text = text.replace(/<Term:[^>]*>([\s\S]*?)<\/Term>/gi, '$1');
       text = text.replace(/<\/?Term[^>]*>/gi, '');
@@ -896,7 +921,6 @@
         return '___ZZZ_COLOR_' + idx + '___';
       });
 
-      // Remove any malformed/unclosed color tags
       text = text.replace(/<\/?color[^>]*>/gi, '');
 
       let escaped = escapeHtml(text);
@@ -932,7 +956,7 @@
       if (latestRaw) rawSet.add(latestRaw);
       if (liveRaw) rawSet.add(liveRaw);
 
-      const groups = new Map(); // A.B -> { bestBeta, liveEntry }
+      const groups = new Map();
 
       for (const raw of rawSet) {
         if (!raw || typeof raw !== 'string') continue;
@@ -1132,7 +1156,6 @@
         });
       }
 
-      // Strictly descending by seq, tie-break full numeric id descending
       list.sort((a, b) => (b.seq - a.seq) || (b.numId - a.numId));
       return list;
     }
@@ -1156,7 +1179,6 @@
         }
       }
 
-      // Future live seasons with live_begin >= 2026-12-02: 42-day cycles starting from 3.4
       if (dateStr >= '2026-12-02') {
         const [y, m, d] = dateStr.split('-').map(Number);
         const ms = Date.UTC(y, m - 1, d);
@@ -1186,14 +1208,11 @@
       return first.id + '~' + last.id;
     }
 
-    /**
-     * Build the full historical game version selector options (1.0 ~ 3.5+) for the active mode
-     */
     function buildGameVersionOptions(mode = state.mode) {
       const listDesc = getFilteredSeasonList(mode);
-      const listAsc = [...listDesc].reverse(); // chronological ascending
+      const listAsc = [...listDesc].reverse();
       const options = [];
-      const liveGroups = new Map(); // patchVer -> itemsAsc[]
+      const liveGroups = new Map();
       const upcomingAsc = [];
       let ambushItem = null;
 
@@ -1211,11 +1230,9 @@
         }
       }
 
-      // Determine latest live patch version so upcoming beta chunks follow immediately
-      const livePatchKeys = Array.from(liveGroups.keys()).sort((a, b) => compareSemverDesc(b, a)); // ascending
+      const livePatchKeys = Array.from(liveGroups.keys()).sort((a, b) => compareSemverDesc(b, a));
       const lastLivePatch = livePatchKeys.length > 0 ? livePatchKeys[livePatchKeys.length - 1] : '3.3';
 
-      // Build upcoming/beta options in ascending chunks of 3 (then displayed newest-first)
       const betaOptions = [];
       for (let i = 0; i < upcomingAsc.length; i += 3) {
         const chunk = upcomingAsc.slice(i, i + 3);
@@ -1235,11 +1252,9 @@
         });
       }
 
-      // Sort beta options descending
       betaOptions.reverse();
       options.push(...betaOptions);
 
-      // Build live patch options descending
       const livePatchDesc = [...livePatchKeys].reverse();
       for (const patch of livePatchDesc) {
         const items = liveGroups.get(patch);
@@ -1258,7 +1273,6 @@
             label: patch + ' 版本 (' + liveTag + countPrefix + rangeStr + ')',
           });
         } else {
-          // 4+ periods (e.g. 1.5 boss or 2.5 shiyu): emit two clear options (后3期 first, then 前3期)
           const firstThree = items.slice(0, 3);
           const lastThree = items.slice(items.length - 3);
           options.push({
@@ -1280,7 +1294,6 @@
         }
       }
 
-      // Special-case Shiyu 61003 (奇袭节点)
       if (ambushItem) {
         options.push({
           key: 'special:61003',
@@ -1302,7 +1315,6 @@
       const dsMeta = getCurrentDataSourceMeta();
 
       if (opt && opt.patch) {
-        // If selected game version matches the active 3-part beta data source (e.g. 3.4.12 or 3.5.0), append vC
         if (dsMeta && dsMeta.isBeta && dsMeta.ab === opt.patch) {
           return opt.patch + word + 'v' + dsMeta.patchNum;
         }
@@ -1336,7 +1348,6 @@
       dom.seasonCountPill.textContent = '共 ' + list.length + ' 期';
       dom.seasonCountPill.classList.toggle('hidden', list.length === 0);
 
-      // Update game version quick-select dropdown
       state.gameVersionOptions = buildGameVersionOptions(state.mode);
       if (state.gameVersionOptions.length > 0) {
         const newestPatch = state.gameVersionOptions[0].patch;
@@ -1353,7 +1364,6 @@
         '<option value="__custom__">自定义期数组合</option>',
       ].join('');
 
-      // Populate manual 3-slot selectors (Slot 1 requires a choice when list non-empty; Slot 2 & 3 allow empty)
       const itemsHtml = list
         .map((item) => '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(formatSeasonOptionLabel(item)) + '</option>')
         .join('');
@@ -1416,7 +1426,7 @@
     }
 
     function shiftSeasonWindow(direction) {
-      const list = getFilteredSeasonList(); // descending
+      const list = getFilteredSeasonList();
       if (list.length === 0) return;
 
       const selectedIndices = state.slots
@@ -1446,7 +1456,6 @@
           state.title = computeAutoTitleForOption(matchedOpt);
           dom.inputTitle.value = state.title;
         } else {
-          // Infer patch from newest slot in window
           const newestItem = sliceAsc[sliceAsc.length - 1];
           const inferredPatch = newestItem?.live_begin ? mapLiveDateToPatch(newestItem.live_begin) : null;
           if (inferredPatch) {
@@ -1485,7 +1494,6 @@
         }
       }
 
-      // Fallback to room-level monster_weakness / monster_resistance when element map is absent or all zero
       if (weaknesses.length === 0 && resistances.length === 0) {
         for (const [code, label] of Object.entries(roomWeaknessObj || {})) {
           const el = mapElementCodeOrLabel(code, label);
@@ -1654,7 +1662,6 @@
       const seasonId = String(seasonMeta?.id || detail?.id || '');
       const seasonSeq = getSeasonSeq(seasonId);
 
-      // Modern Stage 5 (3 child rooms)
       const parents = zones
         .filter((z) => Array.isArray(z?.child) && z.child.length > 0)
         .sort((a, b) => Number(b?.stage_num || 0) - Number(a?.stage_num || 0));
@@ -1687,7 +1694,6 @@
         };
       }
 
-      // Classic Stage 7 (1.0~2.4 upper/lower halves) or 61003 奇袭节点
       const topStage = [...zones].sort(
         (a, b) => Number(b?.stage_num || 0) - Number(a?.stage_num || 0)
       )[0];
@@ -1813,7 +1819,7 @@
       }
 
       const kind = MODE_CONFIG[mode].kind;
-      const filteredList = getFilteredSeasonList(mode); // strictly descending by seq
+      const filteredList = getFilteredSeasonList(mode);
       const maxTargetSeq = Math.max(...pendingTargets.map((t) => t.seasonSeq));
       const candidates = filteredList.filter((item) => item.seq < maxTargetSeq);
 
@@ -1939,10 +1945,15 @@
         );
       }
 
+      // If first candidate is already cached as Data URL, render it directly without CORS fetch delay
+      const cachedFirst = state.imageDataUrlCache.get(candidates[0]);
+      const initialSrc = cachedFirst || candidates[0];
+      const crossAttr = cachedFirst ? '' : 'crossorigin="anonymous" ';
       const candAttr = escapeHtml(JSON.stringify(candidates));
+
       return (
         '<div class="' + sizeClass + ' shrink-0 rounded-xl overflow-hidden bg-[#131020] border border-[#2c2640] flex items-center justify-center relative">' +
-        '<img crossorigin="anonymous" src="' + escapeHtml(candidates[0]) + '" alt="' + safeAlt + '" ' +
+        '<img ' + crossAttr + 'src="' + escapeHtml(initialSrc) + '" alt="' + safeAlt + '" ' +
         'data-candidates="' + candAttr + '" data-idx="0" ' +
         'onerror="window.handleAvatarError(this)" ' +
         'class="w-full h-full object-cover" />' +
@@ -1953,9 +1964,6 @@
       );
     }
 
-    /**
-     * HP delta badge: 1 decimal place, strictly based on Lv.29 / Lv.24 (or Shiyu HP)
-     */
     function formatHpDiffBadge(currLvHp, prevLvHp, sizeClass) {
       if (!prevLvHp || prevLvHp <= 0) return '';
       const pct = ((currLvHp - prevLvHp) / prevLvHp) * 100;
@@ -1970,9 +1978,6 @@
       );
     }
 
-    /**
-     * Stun delta badge: integer precision, rendered ONLY when non-zero
-     */
     function formatStunDiffBadge(currStun, prevStun, sizeClass) {
       if (!prevStun || prevStun <= 0) return '';
       const stunPct = Math.round(((currStun - prevStun) / prevStun) * 100);
@@ -2036,12 +2041,10 @@
           ? fmtInt(prevRec.totalHp)
           : '<span class="text-[#726d8a] text-[13px]">首次登场</span>';
 
-      // HP delta strictly from Lv.29 / Lv.24, rendered immediately right of 1~29 / 1~24 cumulative HP
       const hpDiffHtml = prevRec
         ? formatHpDiffBadge(m.lvHp, prevRec.lvHp, isHard ? 'text-[19px]' : 'text-[14px]')
         : '';
 
-      // Stun delta rendered ONLY when non-zero
       const stunDiffHtml = prevRec
         ? formatStunDiffBadge(boss.stun, prevRec.stun, isHard ? 'text-[20px]' : 'text-[14.5px]')
         : '';
@@ -2114,7 +2117,6 @@
         );
       }
 
-      // Normal Deadly Assault card (3 equal-width Boss cards side-by-side)
       return (
         '<div class="bg-[#0f0d18] border border-[#262236] rounded-2xl p-4 flex flex-col justify-between h-full">' +
         '  <div>' +
@@ -2393,7 +2395,6 @@
       dom.readerView.classList.toggle('hidden', !isReader);
       dom.sheetZoomBar.classList.toggle('hidden', isReader);
 
-      // Keep #preview-viewport mounted offscreen in Reader Mode so 2x PNG export works seamlessly
       dom.previewViewport.classList.toggle('sheet-offscreen', isReader);
       if (!isReader) {
         requestAnimationFrame(() => updatePreviewScale());
@@ -2772,7 +2773,7 @@
     }
 
     /* ============================================================================
-     * 11. Lossless 2x PNG Export & Clipboard Copy (With Image Inlining)
+     * 11. Lossless PNG Export & Clipboard Copy (With Decode Wait & PixelRatio Fallback)
      * ============================================================================ */
 
     async function inlineCanvasImages(rootEl) {
@@ -2781,7 +2782,6 @@
         imgs.map(async (img) => {
           if (img.classList.contains('hidden')) return;
 
-          // Wait briefly for in-flight image decode / fallback step
           if (!img.complete) {
             await new Promise((resolve) => {
               const done = () => resolve();
@@ -2794,9 +2794,15 @@
           if (img.classList.contains('hidden')) return;
 
           const src = img.currentSrc || img.getAttribute('src') || '';
-          if (!src || src.startsWith('data:')) return;
+          if (!src) return;
 
-          // Try current src, then any remaining fallback candidates
+          if (src.startsWith('data:')) {
+            if (typeof img.decode === 'function') {
+              await img.decode().catch(() => {});
+            }
+            return;
+          }
+
           let dataUrl = await fetchImageAsDataUrl(src);
           if (!dataUrl && img.dataset.candidates) {
             try {
@@ -2812,10 +2818,12 @@
           }
 
           if (dataUrl) {
-            img.src = dataUrl;
             img.removeAttribute('crossorigin');
+            img.src = dataUrl;
+            if (typeof img.decode === 'function') {
+              await img.decode().catch(() => {});
+            }
           } else {
-            // Hide broken image and show monogram badge so export never throws CORS error
             img.classList.add('hidden');
             const fallbackEl = img.nextElementSibling;
             if (fallbackEl) {
@@ -2832,7 +2840,6 @@
         throw new Error('图像渲染库 html-to-image 未加载成功，请检查网络连接后刷新页面');
       }
 
-      // Wait for ongoing previous-encounter comparison scan before exporting
       if (state.currentScanPromise) {
         await Promise.race([
           state.currentScanPromise.catch(() => {}),
@@ -2840,17 +2847,18 @@
         ]);
       }
 
-      if (document.fonts && document.fonts.ready) {
-        await document.fonts.ready.catch(() => {});
-      }
-
       const cfg = MODE_CONFIG[state.mode];
       const prevTransform = dom.scaleWrapper.style.transform;
       const prevOuterW = dom.scaleOuter.style.width;
       const prevOuterH = dom.scaleOuter.style.height;
+      const wasOffscreen = dom.previewViewport.classList.contains('sheet-offscreen');
 
       try {
-        // Temporarily restore 100% native canvas size for crisp 2x export
+        if (wasOffscreen) {
+          dom.previewViewport.classList.remove('sheet-offscreen');
+          dom.previewViewport.classList.add('sheet-capturing');
+        }
+
         dom.exportCanvas.style.width = cfg.width + 'px';
         dom.scaleWrapper.style.transform = 'scale(1)';
         dom.scaleOuter.style.width = cfg.width + 'px';
@@ -2860,21 +2868,40 @@
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
         const targetH = dom.exportCanvas.scrollHeight || dom.exportCanvas.offsetHeight;
-        const opts = {
-          pixelRatio: cfg.pixelRatio,
-          backgroundColor: '#000000',
-          width: cfg.width,
-          height: targetH,
-          cacheBust: false,
-        };
+        // Try 2x first; fall back to 1.5x and 1x if mobile/device canvas area limit is exceeded
+        const ratios = [cfg.pixelRatio, 1.5, 1];
+        let lastErr = null;
 
-        if (asBlob) {
-          const blob = await window.htmlToImage.toBlob(dom.exportCanvas, opts);
-          if (!blob) throw new Error('生成 PNG Blob 失败');
-          return blob;
+        for (const ratio of ratios) {
+          try {
+            const opts = {
+              pixelRatio: ratio,
+              backgroundColor: '#000000',
+              width: cfg.width,
+              height: targetH,
+              cacheBust: false,
+              skipFonts: true,
+            };
+
+            if (asBlob) {
+              const blob = await window.htmlToImage.toBlob(dom.exportCanvas, opts);
+              if (!blob) throw new Error('生成 PNG Blob 为空');
+              return { result: blob, ratio };
+            }
+            const dataUrl = await window.htmlToImage.toPng(dom.exportCanvas, opts);
+            if (!dataUrl || dataUrl === 'data:,') throw new Error('生成 PNG DataURL 为空');
+            return { result: dataUrl, ratio };
+          } catch (err) {
+            lastErr = err;
+          }
         }
-        return await window.htmlToImage.toPng(dom.exportCanvas, opts);
+
+        throw lastErr || new Error('画布渲染失败');
       } finally {
+        if (wasOffscreen) {
+          dom.previewViewport.classList.remove('sheet-capturing');
+          dom.previewViewport.classList.add('sheet-offscreen');
+        }
         dom.scaleWrapper.style.transform = prevTransform;
         dom.scaleOuter.style.width = prevOuterW;
         dom.scaleOuter.style.height = prevOuterH;
@@ -2891,9 +2918,9 @@
     }
 
     async function handleDownloadPng() {
-      setExportButtonsBusy(true, '正在渲染 2x PNG...');
+      setExportButtonsBusy(true, '正在渲染 PNG...');
       try {
-        const dataUrl = await captureExport(false);
+        const { result: dataUrl, ratio } = await captureExport(false);
         const a = document.createElement('a');
         const safeName = (state.title || computeAutoTitleForOption(null))
           .replace(/[\\/:*?"<>|\s]+/g, '_')
@@ -2903,9 +2930,9 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        showToast('2x 高清 PNG 已开始下载', 'success');
+        showToast(ratio + 'x 高清 PNG 已开始下载', 'success');
       } catch (err) {
-        showToast('导出失败：' + (err?.message || err), 'error');
+        showToast('导出失败：' + formatExportError(err), 'error');
       } finally {
         setExportButtonsBusy(false);
       }
@@ -2915,14 +2942,14 @@
       setExportButtonsBusy(true, '正在复制到剪贴板...');
       try {
         if (!navigator.clipboard || typeof window.ClipboardItem === 'undefined') {
-          showToast('当前浏览器环境不支持图片剪贴板（本地 file:// 请改用“下载高清 PNG”）', 'warn');
+          showToast('当前浏览器环境不支持图片剪贴板（本地 file:// 请改用“下载 PNG”）', 'warn');
           return;
         }
-        const blob = await captureExport(true);
+        const { result: blob, ratio } = await captureExport(true);
         await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
-        showToast('2x 高清图片已复制到剪贴板，可直接 Ctrl+V 粘贴', 'success');
+        showToast(ratio + 'x 高清图片已复制到剪贴板，可直接 Ctrl+V 粘贴', 'success');
       } catch (err) {
-        showToast('复制失败（非 HTTPS 页面可能受权限限制，请改用下载）：' + (err?.message || ''), 'warn');
+        showToast('复制失败（非 HTTPS 页面可能受权限限制，请改用下载）：' + formatExportError(err), 'warn');
       } finally {
         setExportButtonsBusy(false);
       }
@@ -2956,7 +2983,6 @@
         renderCanvasFromCurrentData();
         setLoading(false);
 
-        // Kick off concurrent previous-encounter HP + Stun scan
         state.currentScanPromise = runHistoricalComparisonScan(models, ver, mode);
       } catch (err) {
         setLoading(false);
@@ -2986,7 +3012,6 @@
 
         populateModeSelectors();
 
-        // Pick matching game version option (if user switched data source to compare beta builds, jump to matching A.B patch)
         let targetKey = '';
         if (preserveGameVersionPatch && prevPatch) {
           const samePatch = state.gameVersionOptions.find((o) => o.patch === prevPatch);
@@ -3029,7 +3054,6 @@
           .join('');
         dom.selectDataSource.value = state.dataSourceVer;
 
-        // Non-blocking official element icon probe
         probeOfficialElementIcons();
 
         await loadDataSourceIndexes(state.dataSourceVer, false);
@@ -3055,7 +3079,6 @@
         updateModeTabStyles();
         populateModeSelectors();
 
-        // Try to stay on the same historical patch across modes if available (e.g. 3.2 boss -> 3.2 shiyu)
         let targetKey = '';
         if (prevPatch) {
           const samePatch = state.gameVersionOptions.find((o) => o.patch === prevPatch);
