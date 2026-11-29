@@ -3,14 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>绝区零（ZZZ）深渊一图流自动生成器</title>
-  <!-- 加载中文字体与现代无衬线字体 -->
+  <title>绝区零深渊一图流生成器 · ZZZ Endgame Sheet</title>
+
+  <!-- 字体加载：Inter + Noto Sans SC -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+SC:wght@400;500;600;700;900&display=swap"
     rel="stylesheet"
   />
+
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -19,50 +21,55 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['"Noto Sans SC"', '"Microsoft YaHei"', '"PingFang SC"', 'Inter', 'system-ui', 'sans-serif'],
+            sans: ['"Inter"', '"Noto Sans SC"', '"PingFang SC"', '"Microsoft YaHei"', 'sans-serif'],
           },
         },
       },
     };
   </script>
-  <!-- html-to-image 用于将 DOM 渲染为高清 PNG -->
-  <script src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"></script>
+
+  <!-- html-to-image 用于高清导出 PNG 与剪贴板复制（主 CDN + unpkg 兜底） -->
+  <script
+    src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js"
+    onerror="this.onerror=null;this.src='https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.min.js';"
+  ></script>
 </head>
-<body class="bg-[#0b0a14] text-[#edeaf8] font-sans min-h-screen antialiased selection:bg-[#ff1a2a]/30 selection:text-white">
-  <!-- ===================== 顶部交互控制台（导出时自动排除） ===================== -->
-  <header class="sticky top-0 z-40 bg-[#121020]/95 backdrop-blur-md border-b border-[#26233d] shadow-xl">
-    <div class="max-w-[1680px] mx-auto px-4 py-3 space-y-3">
-      <!-- 第一行：应用标题、模式 Tab、版本选择、导出按钮 -->
+<body class="bg-[#050508] text-[#edeaf8] font-sans min-h-screen antialiased selection:bg-[#ff1a2a]/30 selection:text-white">
+  <!-- 顶部控制面板 -->
+  <header class="sticky top-0 z-40 bg-[#0a0912]/95 backdrop-blur-md border-b border-[#1f1c2e] shadow-xl">
+    <div class="max-w-[1640px] mx-auto px-3 sm:px-5 py-3 space-y-3">
+      <!-- 第一行：标题、模式切换、状态徽章与导出按钮 -->
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <!-- 左侧：品牌标识与模式切换 -->
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="flex items-center gap-2.5 pr-2">
-            <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-[#ff1a2a] to-[#b50e1c] flex items-center justify-center shadow-lg shadow-[#ff1a2a]/20 shrink-0">
-              <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h10M4 18h16" />
-              </svg>
-            </div>
+        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-[#ff1a1a]/15 border border-[#ff1a1a]/40 text-[#ff3333] font-black text-sm">
+              ZZZ
+            </span>
             <div>
-              <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-none">ZZZ 深渊一图流生成器</h1>
-              <p class="text-[11px] text-[#8d88a8] mt-0.5">实时对接 static.nanoka.cc</p>
+              <h1 class="text-sm sm:text-base font-bold text-white leading-tight tracking-tight">
+                绝区零深渊一图流生成器
+              </h1>
+              <p class="text-[11px] text-[#8c88a8] leading-tight">
+                数据源: static.nanoka.cc · 全历史期数对比
+              </p>
             </div>
           </div>
 
-          <!-- 三种一图流类型切换 Tab -->
-          <div id="mode-tabs" class="inline-flex rounded-xl bg-[#0a0912] p-1 border border-[#26233d]" role="tablist">
+          <!-- 模式切换 Tab -->
+          <div id="mode-tabs" class="inline-flex rounded-xl bg-[#06050b] p-1 border border-[#231d33]" role="tablist">
             <button
               type="button"
               data-mode="boss_normal"
               class="mode-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer"
             >
-              危局强袭战（普通）
+              普通危局
             </button>
             <button
               type="button"
               data-mode="boss_hard"
               class="mode-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer"
             >
-              危局绝境（困难）
+              绝境危局
             </button>
             <button
               type="button"
@@ -72,385 +79,437 @@
               式舆防卫战
             </button>
           </div>
+
+          <!-- 当前模式总期数徽章 -->
+          <div
+            id="season-count-pill"
+            class="hidden inline-flex items-center px-2.5 py-1 rounded-full bg-[#141122] border border-[#2a2340] text-[11px] font-semibold text-[#d6d3eb] tabular-nums"
+          >
+            共 0 期
+          </div>
+
+          <!-- 往期对比扫描状态徽章 -->
+          <div
+            id="history-scan-pill"
+            class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#151226] border border-[#2f284a] text-[11px] font-medium text-[#b9b4d4] tabular-nums"
+          >
+            <span id="history-scan-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span id="history-scan-text">往期对比准备中...</span>
+          </div>
         </div>
 
-        <!-- 右侧：缩放切换与核心导出操作 -->
+        <!-- 右侧：预览缩放切换与导出按钮 -->
         <div class="flex flex-wrap items-center gap-2">
-          <!-- 预览缩放切换 -->
-          <div class="inline-flex items-center rounded-xl bg-[#0a0912] p-1 border border-[#26233d]">
+          <div class="inline-flex rounded-lg bg-[#06050b] p-0.5 border border-[#231d33]">
             <button
               id="btn-zoom-fit"
               type="button"
-              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer"
+              class="px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer"
             >
               适应窗口
             </button>
             <button
               id="btn-zoom-100"
               type="button"
-              class="px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer"
+              class="px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer"
             >
               100% 原尺寸
             </button>
-            <span id="zoom-indicator" class="px-2 text-[11px] text-[#8d88a8] tabular-nums">100%</span>
           </div>
 
-          <!-- 复制图片按钮 -->
           <button
-            id="btn-copy"
+            id="btn-copy-img"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-[#1c1930] hover:bg-[#272342] text-[#e6e3f5] border border-[#322e52] transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-[#181429] hover:bg-[#231d3c] text-[#e8e5f8] border border-[#342c54] transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-            </svg>
             <span>复制图片</span>
           </button>
 
-          <!-- 下载高清 PNG 按钮 -->
           <button
-            id="btn-download"
+            id="btn-download-png"
             type="button"
-            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#ff1a2a] hover:bg-[#e51624] text-white shadow-lg shadow-[#ff1a2a]/25 transition-all active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-[#ff1a1a] hover:bg-[#e61212] text-white shadow-lg shadow-[#ff1a1a]/20 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2M7 10l5 5 5-5M12 15V3" />
-            </svg>
             <span>下载高清 PNG</span>
           </button>
         </div>
       </div>
 
-      <!-- 第二行：版本源、标题编辑、一键选期快捷键、3 个自由选期下拉框 -->
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end pt-1 border-t border-[#201d34]">
+      <!-- 第二行：版本选择、顶部大标题、快捷选期与 3 期下拉选择器 -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
         <!-- 数据源版本 -->
         <div class="md:col-span-3 lg:col-span-2">
-          <label for="select-version" class="block text-[11px] font-medium text-[#9590b0] mb-1">数据源版本</label>
+          <label for="select-version" class="block text-[11px] font-medium text-[#918fae] mb-1">
+            数据源版本（每大版本仅保留最新）
+          </label>
           <select
             id="select-version"
-            class="w-full px-3 py-1.5 rounded-lg bg-[#0a0912] border border-[#2d2947] text-xs sm:text-sm text-white focus:outline-none focus:border-[#ff1a2a] transition-colors"
+            class="w-full px-2.5 py-1.5 rounded-lg bg-[#0e0b16] border border-[#2a2340] text-xs sm:text-sm text-white focus:outline-none focus:border-[#ff3333] transition-colors"
           >
-            <option value="">正在读取版本清单...</option>
+            <option value="">正在加载版本...</option>
           </select>
         </div>
 
-        <!-- 顶部大标题输入框 -->
+        <!-- 自定义顶部大标题 -->
         <div class="md:col-span-3 lg:col-span-2">
-          <label for="input-title" class="block text-[11px] font-medium text-[#9590b0] mb-1">顶部大标题</label>
+          <div class="flex items-center justify-between mb-1">
+            <label for="input-title" class="text-[11px] font-medium text-[#918fae]">顶部大标题</label>
+            <button
+              id="btn-reset-title"
+              type="button"
+              class="text-[10px] text-[#8d89a8] hover:text-white underline cursor-pointer"
+            >
+              自动标题
+            </button>
+          </div>
           <input
             id="input-title"
             type="text"
-            placeholder="例如：3.5危局v0"
-            class="w-full px-3 py-1.5 rounded-lg bg-[#0a0912] border border-[#2d2947] text-xs sm:text-sm text-white placeholder-[#5a5673] focus:outline-none focus:border-[#ff1a2a] transition-colors"
+            placeholder="例如 3.5危局v0"
+            class="w-full px-2.5 py-1.5 rounded-lg bg-[#0e0b16] border border-[#2a2340] text-xs sm:text-sm text-white placeholder-[#595570] focus:outline-none focus:border-[#ff3333] transition-colors"
           />
         </div>
 
-        <!-- 智能一键选期快捷按钮 -->
+        <!-- 快捷选期与历史翻页 -->
         <div class="md:col-span-6 lg:col-span-3">
-          <span class="block text-[11px] font-medium text-[#9590b0] mb-1">智能一键选期</span>
+          <span class="block text-[11px] font-medium text-[#918fae] mb-1">快捷选期 / 往期翻页</span>
           <div class="flex flex-wrap gap-1.5">
             <button
-              id="btn-preset-beta"
+              id="btn-preset-latest"
               type="button"
-              class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#1a172c] hover:bg-[#262242] text-[#d6d2eb] border border-[#2f2b4d] transition-colors cursor-pointer"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#141122] hover:bg-[#201b36] text-[#dcd9f0] border border-[#2a2340] transition-colors cursor-pointer"
             >
-              最新测试服 3 期
+              最新3期
             </button>
             <button
               id="btn-preset-live"
               type="button"
-              class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#1a172c] hover:bg-[#262242] text-[#d6d2eb] border border-[#2f2b4d] transition-colors cursor-pointer"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#141122] hover:bg-[#201b36] text-[#dcd9f0] border border-[#2a2340] transition-colors cursor-pointer"
             >
-              正式服最近 3 期
+              正式服最新3期
             </button>
             <button
-              id="btn-preset-latest"
+              id="btn-shift-prev"
               type="button"
-              class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#1a172c] hover:bg-[#262242] text-[#d6d2eb] border border-[#2f2b4d] transition-colors cursor-pointer"
+              title="将当前所选3期整体往更早的往期移动3期"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#141122] hover:bg-[#201b36] text-[#dcd9f0] border border-[#2a2340] transition-colors cursor-pointer"
             >
-              最新 3 个 ID
+              ← 前3期
+            </button>
+            <button
+              id="btn-shift-next"
+              type="button"
+              title="将当前所选3期整体往更新的期数移动3期"
+              class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-[#141122] hover:bg-[#201b36] text-[#dcd9f0] border border-[#2a2340] transition-colors cursor-pointer"
+            >
+              后3期 →
             </button>
           </div>
         </div>
 
-        <!-- 3 个自由选期下拉框 -->
+        <!-- 3 期下拉选择器 -->
         <div class="md:col-span-12 lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 gap-2">
           <div>
-            <label for="select-slot-0" class="block text-[11px] font-medium text-[#ff5a52] mb-1">第一期</label>
+            <label for="select-slot-0" class="block text-[11px] font-medium text-[#ff6b6b] mb-1">第 1 期</label>
             <select
               id="select-slot-0"
-              data-slot="0"
-              class="slot-select w-full px-2.5 py-1.5 rounded-lg bg-[#0a0912] border border-[#2d2947] text-xs text-white focus:outline-none focus:border-[#ff3b30] transition-colors"
+              class="w-full px-2 py-1.5 rounded-lg bg-[#0e0b16] border border-[#2a2340] text-xs text-white focus:outline-none focus:border-[#ff3333] transition-colors"
             >
               <option value="">(留空)</option>
             </select>
           </div>
           <div>
-            <label for="select-slot-1" class="block text-[11px] font-medium text-[#ffd60a] mb-1">第二期</label>
+            <label for="select-slot-1" class="block text-[11px] font-medium text-[#facc15] mb-1">第 2 期</label>
             <select
               id="select-slot-1"
-              data-slot="1"
-              class="slot-select w-full px-2.5 py-1.5 rounded-lg bg-[#0a0912] border border-[#2d2947] text-xs text-white focus:outline-none focus:border-[#ffd60a] transition-colors"
+              class="w-full px-2 py-1.5 rounded-lg bg-[#0e0b16] border border-[#2a2340] text-xs text-white focus:outline-none focus:border-[#facc15] transition-colors"
             >
               <option value="">(留空)</option>
             </select>
           </div>
           <div>
-            <label for="select-slot-2" class="block text-[11px] font-medium text-[#3399ff] mb-1">第三期</label>
+            <label for="select-slot-2" class="block text-[11px] font-medium text-[#38bdf8] mb-1">第 3 期</label>
             <select
               id="select-slot-2"
-              data-slot="2"
-              class="slot-select w-full px-2.5 py-1.5 rounded-lg bg-[#0a0912] border border-[#2d2947] text-xs text-white focus:outline-none focus:border-[#3399ff] transition-colors"
+              class="w-full px-2 py-1.5 rounded-lg bg-[#0e0b16] border border-[#2a2340] text-xs text-white focus:outline-none focus:border-[#38bdf8] transition-colors"
             >
               <option value="">(留空)</option>
             </select>
           </div>
         </div>
+      </div>
+
+      <!-- 错误提示横幅（默认隐藏） -->
+      <div
+        id="error-banner"
+        class="hidden flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-red-950/70 border border-red-500/40 text-red-200 text-xs sm:text-sm"
+      >
+        <span id="error-banner-text">数据加载失败</span>
+        <button
+          id="btn-retry"
+          type="button"
+          class="px-3 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-xs shrink-0 cursor-pointer"
+        >
+          重试拉取
+        </button>
       </div>
     </div>
   </header>
 
-  <!-- ===================== 错误提示横幅（带重试按钮） ===================== -->
-  <div id="error-banner" class="hidden max-w-[1680px] mx-auto px-4 pt-4">
-    <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#2a1219] border border-[#732333] px-4 py-3 text-sm text-[#ffb4be]">
-      <div class="flex items-center gap-2.5">
-        <svg class="w-5 h-5 text-[#ff3b30] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="10" />
-          <line x1="12" y1="8" x2="12" y2="12" />
-          <line x1="12" y1="16" x2="12.01" y2="16" />
-        </svg>
-        <span id="error-message">数据拉取失败，请检查网络连接。</span>
-      </div>
-      <button
-        id="btn-retry"
-        type="button"
-        class="px-3 py-1.5 rounded-lg bg-[#ff1a2a] hover:bg-[#e51624] text-white text-xs font-semibold transition-colors cursor-pointer"
-      >
-        重试拉取
-      </button>
-    </div>
-  </div>
-
-  <!-- ===================== 画布预览容器 ===================== -->
-  <main class="w-full px-3 sm:px-6 py-5">
-    <!-- 加载遮罩 -->
-    <div id="loading-panel" class="hidden max-w-xl mx-auto my-20 rounded-2xl bg-[#121020] border border-[#26233d] p-8 text-center shadow-2xl">
-      <div class="w-10 h-10 mx-auto mb-4 rounded-full border-[3px] border-[#2d2947] border-t-[#ff1a2a] animate-spin"></div>
-      <p id="loading-text" class="text-sm font-medium text-[#d8d4ec]">正在连接 static.nanoka.cc 获取数据...</p>
+  <!-- 画布预览主区域 -->
+  <main class="w-full px-3 sm:px-5 py-5">
+    <!-- 加载遮罩提示条 -->
+    <div id="loading-bar" class="hidden max-w-md mx-auto mb-4 px-4 py-3 rounded-xl bg-[#0e0b16] border border-[#2a2340] flex items-center justify-center gap-3 text-sm text-[#cfcbe6]">
+      <span class="w-4 h-4 rounded-full border-2 border-[#ff3333] border-t-transparent animate-spin"></span>
+      <span id="loading-text">正在拉取最新副本数据...</span>
     </div>
 
-    <!-- 画布视口：适应窗口时无横向滚动，100%原尺寸时允许横向滚动查看细节 -->
+    <!-- 响应式缩放容器 -->
     <div id="preview-viewport" class="w-full overflow-x-auto flex justify-center">
       <div id="scale-outer" class="relative shrink-0">
         <div id="scale-wrapper" class="origin-top-left">
-          <!-- 实际导出目标 DOM：纯黑深色高对比度画布 -->
-          <div id="export-canvas" class="bg-[#07060d] text-white rounded-none overflow-hidden shadow-2xl border border-[#191728]">
-            <!-- 由 JS 动态渲染一图流内容 -->
+          <!-- 实际导出画布：纯黑高对比度背景 -->
+          <div id="export-canvas" class="bg-[#000000] text-white overflow-hidden shadow-2xl border border-[#1a1626]">
+            <!-- 动态渲染的一图流内容 -->
           </div>
         </div>
       </div>
     </div>
   </main>
 
-  <!-- ===================== 导出中全屏轻提示遮罩（防止临时取消缩放时画面跳动） ===================== -->
-  <div id="export-overlay" class="hidden fixed inset-0 z-50 bg-[#07060d]/85 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="rounded-2xl bg-[#151226] border border-[#2e2a4a] px-7 py-6 text-center shadow-2xl max-w-sm w-full">
-      <div class="w-10 h-10 mx-auto mb-3.5 rounded-full border-[3px] border-[#312d4f] border-t-[#ff1a2a] animate-spin"></div>
-      <p id="export-overlay-text" class="text-sm font-semibold text-white">正在内联高清头像并渲染 2x PNG...</p>
-      <p class="text-xs text-[#908bb0] mt-1.5">高分辨率画布渲染约需 1～3 秒，请稍候</p>
-    </div>
-  </div>
-
-  <!-- ===================== Toast 提示容器（不使用 alert/confirm） ===================== -->
+  <!-- 浮动 Toast 提示容器 -->
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
   <script>
-    /**
-     * ============================================================================
-     * 绝区零（ZZZ）深渊一图流自动生成器 - 核心前端逻辑
-     * 数据源：https://static.nanoka.cc (全接口与图片均开放 CORS *)
-     * ============================================================================
-     */
+    'use strict';
 
-    const API_BASE = 'https://static.nanoka.cc';
-    const MANIFEST_URL = `${API_BASE}/manifest.json`;
+    /* ============================================================================
+     * 1. 全局常量、内置兜底倍率表、属性图标元数据
+     * ============================================================================ */
 
-    // 6 种属性规范顺序、中文名、配色与高辨识度内联 SVG 图标
+    const STATIC_HOST = 'https://static.nanoka.cc';
+    const ASSET_BASE = 'https://static.nanoka.cc/assets/zzz';
+
+    // 模式配置（画布原生宽度与 2x 高清导出倍率）
+    const MODE_CONFIG = {
+      boss_normal: { label: '普通危局', titleWord: '危局', kind: 'boss', width: 1920, pixelRatio: 2 },
+      boss_hard: { label: '绝境危局', titleWord: '危局绝境', kind: 'boss', width: 1280, pixelRatio: 2 },
+      shiyu: { label: '式舆防卫战', titleWord: '防卫战', kind: 'shiyu', width: 2280, pixelRatio: 2 },
+    };
+
+    // 内置完整的危局 boss_adjust 兜底倍率表（覆盖普通 1001~1029 与绝境 1301~1324）
+    const FALLBACK_BOSS_ADJUST = {
+      1001: { hp: 1200, atk: -5000, points: 1000 },
+      1002: { hp: 1200, atk: -3000, points: 1000 },
+      1003: { hp: 1200, atk: -3000, points: 1000 },
+      1004: { hp: 1200, atk: -3000, points: 1000 },
+      1005: { hp: 1700, atk: -2500, points: 1200 },
+      1006: { hp: 1700, atk: -2500, points: 1200 },
+      1007: { hp: 1700, atk: -2000, points: 1200 },
+      1008: { hp: 1700, atk: -2000, points: 1200 },
+      1009: { hp: 2200, atk: -1000, points: 1800 },
+      1010: { hp: 2200, atk: 0, points: 1800 },
+      1011: { hp: 2200, atk: 800, points: 1800 },
+      1012: { hp: 2200, atk: 1500, points: 1800 },
+      1013: { hp: 2500, atk: 2000, points: 2400 },
+      1014: { hp: 2500, atk: 2000, points: 2400 },
+      1015: { hp: 2500, atk: 2000, points: 2400 },
+      1016: { hp: 2500, atk: 2000, points: 2400 },
+      1017: { hp: 3000, atk: 2500, points: 2600 },
+      1018: { hp: 3000, atk: 2500, points: 2600 },
+      1019: { hp: 3000, atk: 2500, points: 2600 },
+      1020: { hp: 3000, atk: 2500, points: 2600 },
+      1021: { hp: 5000, atk: 2500, points: 2600 },
+      1022: { hp: 5000, atk: 2500, points: 2600 },
+      1023: { hp: 5000, atk: 2500, points: 2600 },
+      1024: { hp: 5000, atk: 2500, points: 2700 },
+      1025: { hp: 5000, atk: 2500, points: 2700 },
+      1026: { hp: 5000, atk: 2500, points: 2700 },
+      1027: { hp: 5000, atk: 2500, points: 2700 },
+      1028: { hp: 5000, atk: 2500, points: 2700 },
+      1029: { hp: 5000, atk: 2500, points: 2700 },
+      1301: { hp: 3600, atk: 0, points: 750 },
+      1302: { hp: 3600, atk: 0, points: 750 },
+      1303: { hp: 3600, atk: 0, points: 750 },
+      1304: { hp: 3600, atk: 0, points: 750 },
+      1305: { hp: 3600, atk: 1300, points: 1000 },
+      1306: { hp: 3600, atk: 1300, points: 1000 },
+      1307: { hp: 3600, atk: 1300, points: 1000 },
+      1308: { hp: 3600, atk: 1300, points: 1000 },
+      1309: { hp: 3600, atk: 1500, points: 1500 },
+      1310: { hp: 3600, atk: 1500, points: 1500 },
+      1311: { hp: 6000, atk: 1500, points: 3500 },
+      1312: { hp: 6000, atk: 1500, points: 3500 },
+      1313: { hp: 6000, atk: 2000, points: 3500 },
+      1314: { hp: 6000, atk: 2000, points: 3500 },
+      1315: { hp: 8000, atk: 2000, points: 3500 },
+      1316: { hp: 10000, atk: 2000, points: 3500 },
+      1317: { hp: 10000, atk: 2500, points: 3500 },
+      1318: { hp: 10000, atk: 2500, points: 3500 },
+      1319: { hp: 10000, atk: 2500, points: 3500 },
+      1320: { hp: 10000, atk: 2500, points: 3500 },
+      1321: { hp: 10000, atk: 2500, points: 3500 },
+      1322: { hp: 10000, atk: 2500, points: 3500 },
+      1323: { hp: 10000, atk: 2500, points: 4000 },
+      1324: { hp: 10000, atk: 2500, points: 4000 },
+    };
+
+    // 属性顺序与游戏内原生风格 SVG 徽章（同时支持启动时自动探测官方 WebP 图标）
     const ELEMENT_ORDER = ['fire', 'ice', 'electric', 'ether', 'physical', 'wind'];
+
     const ELEMENT_META = {
       fire: {
         name: '火',
-        color: '#FF5521',
-        svg: (size) => `
-          <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" class="inline-block shrink-0 align-middle">
-            <path d="M12.6 2.2c.4 3.2-1.8 5.2-3.2 6.8-1.4 1.6-2.4 3.2-2.4 5.3 0 3.2 2.4 5.7 5.5 5.7 3.4 0 6-2.7 6-6.2 0-2.8-1.3-5.2-2.8-6.9-.1 1.7-.9 2.8-1.9 3.4.6-2.6.2-5.6-1.2-8.1Z" fill="#FF5521"/>
-            <path d="M12.2 12.2c-.2 1.5-1.3 2.3-1.9 3.2-.5.8-.7 1.6-.4 2.4.4 1 1.4 1.6 2.5 1.6 1.5 0 2.6-1.2 2.6-2.8 0-1.6-1.1-3-2.8-4.4Z" fill="#FFD08A"/>
-          </svg>
-        `,
+        color: '#ff5521',
+        candidates: ['IconFire.webp', 'Icon_Fire.webp', 'Element_Fire.webp', 'Fire.webp'],
+        svg: (size) => (
+          '<svg width="' + size + '" height="' + size + '" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="inline-block shrink-0">' +
+          '<circle cx="16" cy="16" r="14" fill="#ff5521" fill-opacity="0.18" stroke="#ff5521" stroke-width="1.8"/>' +
+          '<path d="M16.9 5.5C17.4 9.5 14.3 11.7 13.7 14.5C13.3 16.4 14.4 18.1 16.2 18.3C17.9 18.5 19.3 17.1 19.2 15.2C19.2 14.1 18.8 13.3 18.4 12.6C21.6 14.3 23.4 17.5 22.8 20.9C22.2 24.4 19.1 26.7 15.5 26.5C11.4 26.3 8.6 23.1 9.0 18.9C9.3 15.2 11.9 12.8 13.4 10.2C14.3 8.6 14.6 6.8 16.9 5.5Z" fill="#ff5521"/>' +
+          '<path d="M15.8 24.4C14.0 24.3 12.8 22.9 13.1 21.1C13.3 19.7 14.6 18.9 15.5 17.5C16.2 19.3 18.5 19.8 18.5 21.9C18.5 23.5 17.3 24.5 15.8 24.4Z" fill="#0d0b14"/>' +
+          '</svg>'
+        ),
       },
       ice: {
         name: '冰',
-        color: '#7BE7F0',
-        svg: (size) => `
-          <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" class="inline-block shrink-0 align-middle">
-            <path d="M12 2.2v19.6M3.5 7.1l17 9.8M20.5 7.1l-17 9.8" stroke="#7BE7F0" stroke-width="2" stroke-linecap="round"/>
-            <path d="M9.5 4.3L12 6.8l2.5-2.5M9.5 19.7L12 17.2l2.5 2.5M4.5 10.6l3.3-.9-.9-3.3M19.5 13.4l-3.3.9.9 3.3M19.5 10.6l-3.3-.9.9-3.3M4.5 13.4l3.3.9-.9 3.3" stroke="#7BE7F0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-            <polygon points="12,8.8 14.8,10.4 14.8,13.6 12,15.2 9.2,13.6 9.2,10.4" fill="#CFF9FC"/>
-          </svg>
-        `,
+        color: '#98eff0',
+        candidates: ['IconIce.webp', 'Icon_Ice.webp', 'Element_Ice.webp', 'Ice.webp'],
+        svg: (size) => (
+          '<svg width="' + size + '" height="' + size + '" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="inline-block shrink-0">' +
+          '<circle cx="16" cy="16" r="14" fill="#98eff0" fill-opacity="0.16" stroke="#98eff0" stroke-width="1.8"/>' +
+          '<path d="M16 5.8V26.2M7.2 10.9L24.8 21.1M24.8 10.9L7.2 21.1" stroke="#98eff0" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<path d="M13.3 8.4L16 11.1L18.7 8.4M13.3 23.6L16 20.9L18.7 23.6M8.9 14.5L12.1 13.7L11.2 10.5M23.1 17.5L19.9 18.3L20.8 21.5M20.8 10.5L19.9 13.7L23.1 14.5M11.2 21.5L12.1 18.3L8.9 17.5" stroke="#98eff0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<polygon points="16,12.2 19.3,14.1 19.3,17.9 16,19.8 12.7,17.9 12.7,14.1" fill="#0d0b14" stroke="#98eff0" stroke-width="1.6"/>' +
+          '</svg>'
+        ),
       },
       electric: {
         name: '电',
-        color: '#2EB6FF',
-        svg: (size) => `
-          <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" class="inline-block shrink-0 align-middle">
-            <path d="M13.8 2L4.8 13.4h6.1L9.5 22l9.7-11.8h-6.2L13.8 2Z" fill="#2EB6FF"/>
-            <path d="M12.9 5.5L7.6 12.4h4.5l-.9 5.4 5.2-6.5h-4.4l.9-5.8Z" fill="#BCEBFF"/>
-          </svg>
-        `,
+        color: '#2eb6ff',
+        candidates: ['IconElectric.webp', 'Icon_Electric.webp', 'Element_Electric.webp', 'Electric.webp'],
+        svg: (size) => (
+          '<svg width="' + size + '" height="' + size + '" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="inline-block shrink-0">' +
+          '<circle cx="16" cy="16" r="14" fill="#2eb6ff" fill-opacity="0.18" stroke="#2eb6ff" stroke-width="1.8"/>' +
+          '<path d="M18.8 5.8L9.6 17.2H15.7L13.1 26.2L22.6 14.5H16.5L18.8 5.8Z" fill="#2eb6ff" stroke="#2eb6ff" stroke-width="0.9" stroke-linejoin="round"/>' +
+          '</svg>'
+        ),
       },
       ether: {
         name: '以太',
-        color: '#FE437E',
-        svg: (size) => `
-          <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" class="inline-block shrink-0 align-middle">
-            <path d="M12 1.8l2.7 6.8L21.5 12l-6.8 3.4L12 22.2l-2.7-6.8L2.5 12l6.8-3.4L12 1.8Z" fill="#FE437E"/>
-            <path d="M12 6.8l1.6 3.6 3.6 1.6-3.6 1.6L12 17.2l-1.6-3.6-3.6-1.6 3.6-1.6L12 6.8Z" fill="#FFC2D7"/>
-          </svg>
-        `,
+        color: '#fe437e',
+        candidates: ['IconEther.webp', 'Icon_Ether.webp', 'Element_Ether.webp', 'Ether.webp'],
+        svg: (size) => (
+          '<svg width="' + size + '" height="' + size + '" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="inline-block shrink-0">' +
+          '<circle cx="16" cy="16" r="14" fill="#fe437e" fill-opacity="0.18" stroke="#fe437e" stroke-width="1.8"/>' +
+          '<path d="M16 5.4L19.1 12.9L26.6 16L19.1 19.1L16 26.6L12.9 19.1L5.4 16L12.9 12.9L16 5.4Z" fill="#fe437e"/>' +
+          '<path d="M10.4 10.4L13.4 13.4M21.6 10.4L18.6 13.4M10.4 21.6L13.4 18.6M21.6 21.6L18.6 18.6" stroke="#ff9ebb" stroke-width="1.6" stroke-linecap="round"/>' +
+          '<polygon points="16,13 19,16 16,19 13,16" fill="#0d0b14"/>' +
+          '</svg>'
+        ),
       },
       physical: {
         name: '物理',
-        color: '#F0D12B',
-        svg: (size) => `
-          <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" class="inline-block shrink-0 align-middle">
-            <path d="M12 2l2.3 5.1 5.6-1.4-2.8 5 4.7 3.3-5.6 1.2.8 5.7-5-3.1-5 3.1.8-5.7-5.6-1.2 4.7-3.3-2.8-5 5.6 1.4L12 2Z" fill="#F0D12B"/>
-            <circle cx="12" cy="12" r="3.4" fill="#FFF4B5"/>
-          </svg>
-        `,
+        color: '#f0d12b',
+        candidates: ['IconPhysical.webp', 'Icon_Physical.webp', 'Element_Physical.webp', 'Physical.webp'],
+        svg: (size) => (
+          '<svg width="' + size + '" height="' + size + '" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="inline-block shrink-0">' +
+          '<circle cx="16" cy="16" r="14" fill="#f0d12b" fill-opacity="0.18" stroke="#f0d12b" stroke-width="1.8"/>' +
+          '<path d="M16 6.2L18.4 10.4L23.1 8.9L21.6 13.6L25.8 16L21.6 18.4L23.1 23.1L18.4 21.6L16 25.8L13.6 21.6L8.9 23.1L10.4 18.4L6.2 16L10.4 13.6L8.9 8.9L13.6 10.4L16 6.2Z" fill="#f0d12b"/>' +
+          '<circle cx="16" cy="16" r="3.6" fill="#0d0b14"/>' +
+          '</svg>'
+        ),
       },
       wind: {
         name: '风',
-        color: '#8BC3FF',
-        svg: (size) => `
-          <svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" class="inline-block shrink-0 align-middle">
-            <path d="M4 9.5h11.2a2.8 2.8 0 1 0-2.6-3.8" stroke="#8BC3FF" stroke-width="2.3" stroke-linecap="round"/>
-            <path d="M2.8 13.5h14.7a3 3 0 1 1-2.8 4.1" stroke="#8BC3FF" stroke-width="2.3" stroke-linecap="round"/>
-            <path d="M5.5 17.2h5.8a2 2 0 1 1-1.9 2.7" stroke="#CFE6FF" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        `,
+        color: '#a6c5fd',
+        candidates: ['IconWind.webp', 'Icon_Wind.webp', 'Element_Wind.webp', 'Wind.webp'],
+        svg: (size) => (
+          '<svg width="' + size + '" height="' + size + '" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="inline-block shrink-0">' +
+          '<circle cx="16" cy="16" r="14" fill="#a6c5fd" fill-opacity="0.18" stroke="#a6c5fd" stroke-width="1.8"/>' +
+          '<path d="M8.5 14.5C9.5 10.2 13.6 7.8 18.2 8.8C21.5 9.5 23.6 12.0 23.6 14.8C23.6 17.2 21.7 19.0 19.2 19.0C17.2 19.0 15.8 17.7 15.8 16.0" stroke="#a6c5fd" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<path d="M23.5 17.5C22.5 21.8 18.4 24.2 13.8 23.2C10.5 22.5 8.4 20.0 8.4 17.2C8.4 14.8 10.3 13.0 12.8 13.0C14.8 13.0 16.2 14.3 16.2 16.0" stroke="#a6c5fd" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<circle cx="16" cy="16" r="2.2" fill="#a6c5fd"/>' +
+          '</svg>'
+        ),
       },
     };
 
-    // 模式配置
-    const MODE_CONFIG = {
-      boss_normal: { label: '危局强袭战（普通）', titleWord: '危局', kind: 'boss', width: 1920 },
-      boss_hard: { label: '危局绝境（困难）', titleWord: '危局绝境', kind: 'boss', width: 1280 },
-      shiyu: { label: '式舆防卫战', titleWord: '防卫战', kind: 'shiyu', width: 2280 },
-    };
+    // 式舆防卫战三列主题色（红 / 黄 / 蓝）
+    const SHIYU_COL_THEMES = [
+      { label: '第一期', titleColor: '#ff2626', borderColor: '#dc2626' },
+      { label: '第二期', titleColor: '#facc15', borderColor: '#eab308' },
+      { label: '第三期', titleColor: '#38bdf8', borderColor: '#0284c7' },
+    ];
 
-    // 全局应用状态
+    /* ============================================================================
+     * 2. 全局应用状态与缓存
+     * ============================================================================ */
+
     const state = {
       manifest: null,
+      versions: [],
       version: '',
-      versionBaseCache: new Map(), // ver -> 实际可用的基础路径 https://static.nanoka.cc/zzz/${verOrEncoded}
+      versionUrlBaseCache: new Map(), // version -> resolved base URL
       mode: 'boss_normal', // 'boss_normal' | 'boss_hard' | 'shiyu'
-      indexes: {
-        boss: {},   // { [id]: meta }
-        shiyu: {},  // { [id]: meta } (已筛选 sort === 1)
-      },
-      detailCache: new Map(), // `${ver}:${kind}:${id}` -> json
-      imageDataUrlCache: new Map(), // imageUrl -> data:image/...
-      slots: ['', '', ''], // 第一期 / 第二期 / 第三期 ID
       title: '',
-      zoomMode: 'fit', // 'fit' | 'actual'
-      currentCanvasWidth: 1920,
-      isLoading: false,
-      isExporting: false,
-      renderToken: 0,
+      titleManual: false,
+      zoomMode: 'fit', // 'fit' | '100'
+      slots: ['', '', ''], // 第1期(较早) -> 第2期 -> 第3期(较新)
+
+      indexes: { boss: [], shiyu: [] },
+      indexMaps: { boss: new Map(), shiyu: new Map() },
+
+      detailCache: new Map(), // `${version}|${kind}|${id}` -> JSON
+      detailPromiseCache: new Map(), // 并发去重
+      imageDataUrlCache: new Map(), // remoteUrl -> base64 dataURL
+      remoteElementIcons: {}, // elementKey -> dataURL
+
+      historyMap: new Map(), // `${version}|${mode}|${seasonSeq}|${monsterKey}` -> prevRec | null
+      currentScanToken: 0,
+      currentScanPromise: Promise.resolve(),
+      currentRenderedData: [],
     };
 
-    // DOM 引用
     const dom = {
       modeTabs: document.querySelectorAll('.mode-tab'),
+      seasonCountPill: document.getElementById('season-count-pill'),
+      historyScanPill: document.getElementById('history-scan-pill'),
+      historyScanDot: document.getElementById('history-scan-dot'),
+      historyScanText: document.getElementById('history-scan-text'),
       selectVersion: document.getElementById('select-version'),
       inputTitle: document.getElementById('input-title'),
+      btnResetTitle: document.getElementById('btn-reset-title'),
       slotSelects: [
         document.getElementById('select-slot-0'),
         document.getElementById('select-slot-1'),
         document.getElementById('select-slot-2'),
       ],
-      btnPresetBeta: document.getElementById('btn-preset-beta'),
-      btnPresetLive: document.getElementById('btn-preset-live'),
       btnPresetLatest: document.getElementById('btn-preset-latest'),
+      btnPresetLive: document.getElementById('btn-preset-live'),
+      btnShiftPrev: document.getElementById('btn-shift-prev'),
+      btnShiftNext: document.getElementById('btn-shift-next'),
       btnZoomFit: document.getElementById('btn-zoom-fit'),
       btnZoom100: document.getElementById('btn-zoom-100'),
-      zoomIndicator: document.getElementById('zoom-indicator'),
-      btnCopy: document.getElementById('btn-copy'),
-      btnDownload: document.getElementById('btn-download'),
+      btnCopyImg: document.getElementById('btn-copy-img'),
+      btnDownloadPng: document.getElementById('btn-download-png'),
       errorBanner: document.getElementById('error-banner'),
-      errorMessage: document.getElementById('error-message'),
+      errorBannerText: document.getElementById('error-banner-text'),
       btnRetry: document.getElementById('btn-retry'),
-      loadingPanel: document.getElementById('loading-panel'),
+      loadingBar: document.getElementById('loading-bar'),
       loadingText: document.getElementById('loading-text'),
       previewViewport: document.getElementById('preview-viewport'),
       scaleOuter: document.getElementById('scale-outer'),
       scaleWrapper: document.getElementById('scale-wrapper'),
       exportCanvas: document.getElementById('export-canvas'),
-      exportOverlay: document.getElementById('export-overlay'),
-      exportOverlayText: document.getElementById('export-overlay-text'),
       toastContainer: document.getElementById('toast-container'),
     };
 
     /* ============================================================================
-     * 工具函数：Toast 提示、格式化、富文本安全解析、图片路径与 DataURL 内联
+     * 3. 通用辅助函数（安全转义、数值格式化、Toast、富文本解析）
      * ============================================================================ */
 
-    function showToast(message, type = 'info') {
-      const colors = {
-        success: 'bg-[#12291c] border-[#256943] text-[#7ff0ad]',
-        error: 'bg-[#2b1219] border-[#7a2335] text-[#ffa8b4]',
-        info: 'bg-[#18152b] border-[#38325e] text-[#e3dff7]',
-      };
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-2xl transition-all duration-300 translate-y-2 opacity-0 ${colors[type] || colors.info}`;
-      el.textContent = message;
-      dom.toastContainer.appendChild(el);
-      requestAnimationFrame(() => {
-        el.classList.remove('translate-y-2', 'opacity-0');
-      });
-      setTimeout(() => {
-        el.classList.add('translate-y-2', 'opacity-0');
-        setTimeout(() => el.remove(), 300);
-      }, 3200);
-    }
-
-    function setError(msg) {
-      if (!msg) {
-        dom.errorBanner.classList.add('hidden');
-        return;
-      }
-      dom.errorMessage.textContent = msg;
-      dom.errorBanner.classList.remove('hidden');
-    }
-
-    function setLoading(loading, text = '正在加载数据...') {
-      state.isLoading = loading;
-      dom.loadingText.textContent = text;
-      dom.loadingPanel.classList.toggle('hidden', !loading);
-      dom.previewViewport.classList.toggle('hidden', loading);
-      dom.btnCopy.disabled = loading || state.isExporting;
-      dom.btnDownload.disabled = loading || state.isExporting;
-    }
-
-    function fmtInt(num) {
-      const val = Number.isFinite(num) ? Math.floor(num) : 0;
-      return val.toLocaleString('en-US');
-    }
-
     function escapeHtml(str) {
-      return String(str ?? '')
+      return String(str == null ? '' : str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -458,211 +517,398 @@
         .replace(/'/g, '&#39;');
     }
 
-    /**
-     * 解析游戏内富文本标签：
-     * - 清理 <IconMap:...> 与 <Term:...>...</Term>
-     * - 转换 <color=#XXXXXX>...</color> 为高亮 span，并提亮暗绿 #2BAD00 -> #36d91a
-     * - 将 \n 转换为 <br>
-     */
-    function parseRichText(raw) {
-      if (!raw) return '';
-      // 先转义 HTML 特殊字符确保 100% 安全
-      let safe = escapeHtml(raw);
-      // 清理游戏图标与术语标签
-      safe = safe.replace(/&lt;IconMap:[^&]*?&gt;/gi, '');
-      safe = safe.replace(/&lt;Term:[^&]*?&gt;/gi, '');
-      safe = safe.replace(/&lt;\/Term&gt;/gi, '');
-      // 转换 color 标签
-      safe = safe.replace(/&lt;color=(#[0-9a-fA-F]{3,8})&gt;/gi, (_, hex) => {
-        let color = hex;
-        const upper = hex.toUpperCase();
-        if (upper === '#2BAD00') {
-          color = '#36d91a';
-        }
-        if (upper === '#FFFFFF') {
-          return `<span style="color:#ffffff;font-weight:600;">`;
-        }
-        return `<span style="color:${color};font-weight:600;">`;
-      });
-      safe = safe.replace(/&lt;\/color&gt;/gi, '</span>');
-      // 换行符处理
-      safe = safe.replace(/\r?\n/g, '<br>');
-      return safe;
+    function fmtInt(num) {
+      return Math.floor(Number(num) || 0).toLocaleString('en-US');
+    }
+
+    function showToast(message, type = 'info') {
+      const colorMap = {
+        info: 'bg-[#171328] border-[#382f5c] text-[#ece8ff]',
+        success: 'bg-[#0d2418] border-[#22c55e]/50 text-[#bbf7d0]',
+        error: 'bg-[#2a0f14] border-[#ef4444]/50 text-[#fecaca]',
+        warn: 'bg-[#291f0b] border-[#f59e0b]/50 text-[#fde68a]',
+      };
+      const el = document.createElement('div');
+      el.className = 'pointer-events-auto px-4 py-2.5 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium transition-all duration-300 ' + (colorMap[type] || colorMap.info);
+      el.textContent = message;
+      dom.toastContainer.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function showError(msg) {
+      dom.errorBannerText.textContent = msg;
+      dom.errorBanner.classList.remove('hidden');
+    }
+
+    function hideError() {
+      dom.errorBanner.classList.add('hidden');
+    }
+
+    function setLoading(show, text = '正在拉取最新副本数据...') {
+      dom.loadingText.textContent = text;
+      dom.loadingBar.classList.toggle('hidden', !show);
+    }
+
+    function setScanStatus(visible, stateType, text) {
+      dom.historyScanPill.classList.toggle('hidden', !visible);
+      if (!visible) return;
+      dom.historyScanText.textContent = text;
+      if (stateType === 'scanning') {
+        dom.historyScanDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+      } else if (stateType === 'done') {
+        dom.historyScanDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+      } else {
+        dom.historyScanDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+      }
     }
 
     /**
-     * 从路径提取怪物头像 URL：
-     * "UI/Sprite/.../Monster_Larval_EX.png" -> "https://static.nanoka.cc/assets/zzz/Monster_Larval_EX.webp"
+     * 规范化怪物名称（用于兜底跨期匹配）
+     */
+    function normalizeMonsterName(name) {
+      return String(name || '')
+        .trim()
+        .replace(/[「」『』【】]/g, '')
+        .replace(/[·•・]\?+/g, '')
+        .replace(/[·•・]？+/g, '')
+        .replace(/\s+/g, '')
+        .replace(/[·•・]/g, '·');
+    }
+
+    /**
+     * 提取怪物资产的 .webp 地址
      */
     function extractAssetWebpUrl(rawPath) {
       if (!rawPath || typeof rawPath !== 'string') return '';
-      const clean = rawPath.trim().replace(/\\/g, '/');
+      const clean = rawPath.trim();
       if (!clean) return '';
-      const file = clean.split('/').pop();
-      if (!file) return '';
-      const stem = file.replace(/\.(png|webp|jpg|jpeg)$/i, '');
-      if (!stem) return '';
-      return `${API_BASE}/assets/zzz/${encodeURIComponent(stem)}.webp`;
+      if (/^https?:\/\//i.test(clean)) return clean;
+      const parts = clean.split('/');
+      const filename = parts[parts.length - 1] || '';
+      const base = filename.replace(/\.(png|webp|jpg|jpeg)$/i, '');
+      if (!base) return '';
+      return ASSET_BASE + '/' + encodeURIComponent(base) + '.webp';
     }
 
     /**
-     * 生成带主图 + 兜底图 + 失败隐藏占位的 <img> 标签
+     * 解析游戏内富文本（保留颜色并提亮暗底绿字，剔除 IconMap/Term 标签）
      */
-    function renderMonsterImg(primaryUrl, fallbackUrl, altName, sizeClass) {
-      const safeAlt = escapeHtml(altName);
-      if (!primaryUrl && !fallbackUrl) {
-        return `<div class="${sizeClass} shrink-0 rounded-lg bg-[#161426] border border-[#242138]"></div>`;
-      }
-      const src = primaryUrl || fallbackUrl;
-      const fbAttr = fallbackUrl && fallbackUrl !== src ? `data-fallback="${escapeHtml(fallbackUrl)}"` : '';
-      return `
-        <div class="${sizeClass} shrink-0 rounded-lg bg-[#161426] border border-[#242138] overflow-hidden flex items-center justify-center">
-          <img
-            src="${escapeHtml(src)}"
-            ${fbAttr}
-            alt="${safeAlt}"
-            crossorigin="anonymous"
-            class="w-full h-full object-cover"
-            onerror="handleMonsterImgError(this)"
-          />
-        </div>
-      `;
-    }
+    function parseRichText(raw) {
+      if (!raw) return '';
+      let text = String(raw);
+      // 移除内部图标标签与术语标签外壳
+      text = text.replace(/<IconMap:[^>]*>/gi, '');
+      text = text.replace(/<Term:[^>]*>(.*?)<\/Term>/gi, '$1');
+      text = text.replace(/<\/?Term[^>]*>/gi, '');
 
-    // 挂载到 window 供内联 onerror 调用
-    window.handleMonsterImgError = function (imgEl) {
-      const fb = imgEl.getAttribute('data-fallback');
-      if (fb && imgEl.getAttribute('data-tried-fallback') !== '1') {
-        imgEl.setAttribute('data-tried-fallback', '1');
-        imgEl.src = fb;
-        return;
-      }
-      // 均失败时隐藏图片，保留外层干净的暗色占位框
-      imgEl.style.display = 'none';
-    };
+      // 先提取 <color=#HEX>...</color> 为占位符再整体 HTML 转义
+      const tokens = [];
+      text = text.replace(/<color=(#[0-9a-fA-F]{3,8})>([\s\S]*?)<\/color>/gi, (_, hex, inner) => {
+        const idx = tokens.length;
+        let color = hex.toUpperCase();
+        // 暗黑底色下把游戏内偏暗的 #2BAD00 提亮为高对比度翠绿
+        if (color === '#2BAD00') color = '#3fe05d';
+        tokens.push({ color, inner });
+        return '___COLOR_TOKEN_' + idx + '___';
+      });
 
-    /**
-     * 根据版本号与当前模式生成默认大标题：
-     * - "3.5.0+20904810" + "危局" -> "3.5危局v0"
-     * - "3.4.12+20888497" + "防卫战" -> "3.4防卫战v12"
-     * - "3.3" + "危局" -> "3.3危局"
-     */
-    function generateDefaultTitle(ver, mode) {
-      const modeWord = MODE_CONFIG[mode].titleWord;
-      if (!ver) return modeWord;
-      const m = String(ver).match(/^(\d+\.\d+)(?:\.(\d+))?/);
-      if (m) {
-        const majorMinor = m[1];
-        const patch = m[2];
-        if (patch !== undefined) {
-          return `${majorMinor}${modeWord}v${patch}`;
-        }
-        return `${majorMinor}${modeWord}`;
-      }
-      return `${ver}${modeWord}`;
-    }
+      // 去除残留未闭合 color 标签
+      text = text.replace(/<\/?color[^>]*>/gi, '');
 
-    /**
-     * 从 monster.element 解析弱点与抗性数组
-     */
-    function parseElementAffinities(elementObj) {
-      const weaknesses = [];
-      const resistances = [];
-      if (!elementObj || typeof elementObj !== 'object') {
-        return { weaknesses, resistances };
-      }
-      for (const key of ELEMENT_ORDER) {
-        const val = Number(elementObj[key] || 0);
-        if (val === 1) weaknesses.push(key);
-        else if (val === -1) resistances.push(key);
-      }
-      return { weaknesses, resistances };
+      let escaped = escapeHtml(text);
+
+      tokens.forEach((tok, idx) => {
+        const safeInner = escapeHtml(tok.inner);
+        const span = '<span style="color:' + tok.color + ';font-weight:600;">' + safeInner + '</span>';
+        escaped = escaped.replace('___COLOR_TOKEN_' + idx + '___', span);
+      });
+
+      // 换行转为 <br>
+      return escaped.replace(/\r?\n/g, '<br>');
     }
 
     /* ============================================================================
-     * 网络请求与缓存层（保留 + 号优先，失败自动回退 encodeURIComponent）
+     * 4. 需求 1：A.B 大版本去重与语义排序
+     * ============================================================================ */
+
+    function compareSemverDesc(baseA, baseB) {
+      const pa = String(baseA || '').split('.').map((n) => parseInt(n, 10) || 0);
+      const pb = String(baseB || '').split('.').map((n) => parseInt(n, 10) || 0);
+      const len = Math.max(pa.length, pb.length);
+      for (let i = 0; i < len; i++) {
+        const diff = (pb[i] || 0) - (pa[i] || 0);
+        if (diff !== 0) return diff;
+      }
+      return 0;
+    }
+
+    function deduplicateVersions(zzzManifest) {
+      const rawSet = new Set(Array.isArray(zzzManifest?.available) ? zzzManifest.available : []);
+      const latestRaw = zzzManifest?.latest || '';
+      const liveRaw = zzzManifest?.live || '';
+      if (latestRaw) rawSet.add(latestRaw);
+      if (liveRaw) rawSet.add(liveRaw);
+
+      // 按前两位主次版本号 A.B 分组
+      const groups = new Map();
+
+      for (const raw of rawSet) {
+        if (!raw || typeof raw !== 'string') continue;
+        const [base, buildStr = ''] = raw.split('+');
+        const buildNum = parseInt(buildStr || '0', 10) || 0;
+        const parts = base.split('.');
+        if (parts.length < 2) continue;
+
+        const abKey = parts[0] + '.' + parts[1];
+        if (!groups.has(abKey)) {
+          groups.set(abKey, { bestBeta: null, liveEntry: null });
+        }
+        const grp = groups.get(abKey);
+
+        if (parts.length >= 3) {
+          const patchNum = parseInt(parts[2], 10) || 0;
+          const prev = grp.bestBeta;
+          if (
+            !prev ||
+            patchNum > prev.patchNum ||
+            (patchNum === prev.patchNum && buildNum > prev.buildNum)
+          ) {
+            grp.bestBeta = { raw, base, buildStr, buildNum, patchNum, isTwoPart: false };
+          }
+        } else {
+          const prev = grp.liveEntry;
+          if (!prev || buildNum > prev.buildNum) {
+            grp.liveEntry = { raw, base, buildStr, buildNum, patchNum: -1, isTwoPart: true };
+          }
+        }
+      }
+
+      const kept = [];
+      for (const grp of groups.values()) {
+        if (grp.bestBeta) {
+          kept.push(grp.bestBeta);
+        }
+        if (grp.liveEntry && (grp.liveEntry.raw === liveRaw || !grp.bestBeta)) {
+          kept.push(grp.liveEntry);
+        }
+      }
+
+      kept.sort((a, b) => compareSemverDesc(a.base, b.base) || (b.buildNum - a.buildNum));
+
+      const latestBase = latestRaw.split('+')[0];
+      return kept.map((item) => {
+        const isLatest = item.raw === latestRaw || (latestRaw && item.base === latestBase);
+        const isLive = item.raw === liveRaw || item.isTwoPart;
+        const tags = [];
+        if (isLatest) tags.push('最新');
+        if (isLive) tags.push('正式服');
+        if (item.buildStr) tags.push('+' + item.buildStr);
+        const label = tags.length > 0 ? item.base + ' (' + tags.join(' · ') + ')' : item.base;
+        return { ...item, isLatest, isLive, label };
+      });
+    }
+
+    /**
+     * 根据版本和模式自动生成顶部大标题（如 3.4危局v12 / 3.5危局绝境v0 / 3.3防卫战）
+     */
+    function generateDefaultTitle(versionRaw, mode) {
+      const word = MODE_CONFIG[mode]?.titleWord || '危局';
+      const base = String(versionRaw || '').split('+')[0];
+      const parts = base.split('.');
+      if (parts.length >= 3) {
+        return parts[0] + '.' + parts[1] + word + 'v' + parts[2];
+      }
+      if (parts.length === 2) {
+        return parts[0] + '.' + parts[1] + word;
+      }
+      return word;
+    }
+
+    /* ============================================================================
+     * 5. 网络请求层（带版本路径容错 + 并发缓存 + 官方属性图标探测）
      * ============================================================================ */
 
     async function fetchJsonStrict(url) {
-      const res = await fetch(url, { mode: 'cors' });
-      if (!res.ok) {
-        const err = new Error(`HTTP ${res.status}`);
-        err.status = res.status;
-        throw err;
+      const resp = await fetch(url, { mode: 'cors' });
+      if (!resp.ok) {
+        throw new Error('HTTP ' + resp.status + ' (' + url + ')');
       }
-      return res.json();
+      return await resp.json();
     }
 
-    /**
-     * 探测并缓存指定版本的有效静态资源前缀
-     */
-    async function fetchVersionedJson(ver, subPath) {
-      if (state.versionBaseCache.has(ver)) {
-        const base = state.versionBaseCache.get(ver);
-        return fetchJsonStrict(`${base}/${subPath}`);
+    async function fetchVersionJson(version, subPath) {
+      const cachedBase = state.versionUrlBaseCache.get(version);
+      if (cachedBase) {
+        return await fetchJsonStrict(cachedBase + '/' + subPath);
       }
-      const rawBase = `${API_BASE}/zzz/${ver}`;
+      const rawBase = STATIC_HOST + '/zzz/' + version;
       try {
-        const data = await fetchJsonStrict(`${rawBase}/${subPath}`);
-        state.versionBaseCache.set(ver, rawBase);
+        const data = await fetchJsonStrict(rawBase + '/' + subPath);
+        state.versionUrlBaseCache.set(version, rawBase);
         return data;
       } catch (err) {
-        const encoded = encodeURIComponent(ver);
-        if (encoded !== ver) {
-          const encBase = `${API_BASE}/zzz/${encoded}`;
-          const data = await fetchJsonStrict(`${encBase}/${subPath}`);
-          state.versionBaseCache.set(ver, encBase);
-          return data;
-        }
-        throw err;
+        const encodedBase = STATIC_HOST + '/zzz/' + encodeURIComponent(version);
+        if (encodedBase === rawBase) throw err;
+        const data = await fetchJsonStrict(encodedBase + '/' + subPath);
+        state.versionUrlBaseCache.set(version, encodedBase);
+        return data;
       }
     }
 
-    async function loadSeasonDetail(ver, kind, id) {
-      const key = `${ver}:${kind}:${id}`;
+    async function fetchSeasonDetail(version, kind, id) {
+      const key = version + '|' + kind + '|' + id;
       if (state.detailCache.has(key)) {
         return state.detailCache.get(key);
       }
-      const data = await fetchVersionedJson(ver, `zh/${kind}/${id}.json`);
-      state.detailCache.set(key, data);
-      return data;
-    }
-
-    /* ============================================================================
-     * 选期策略与目录解析
-     * ============================================================================ */
-
-    function getCurrentIndexMap() {
-      const kind = MODE_CONFIG[state.mode].kind;
-      return state.indexes[kind] || {};
+      if (state.detailPromiseCache.has(key)) {
+        return await state.detailPromiseCache.get(key);
+      }
+      const p = fetchVersionJson(version, 'zh/' + kind + '/' + id + '.json')
+        .then((data) => {
+          state.detailCache.set(key, data);
+          state.detailPromiseCache.delete(key);
+          return data;
+        })
+        .catch((err) => {
+          state.detailPromiseCache.delete(key);
+          throw err;
+        });
+      state.detailPromiseCache.set(key, p);
+      return await p;
     }
 
     /**
-     * 将目录字典按赛季 ID 降序排列（与 nanoka 原站目录顺序一致）
+     * 将远程图片转换为 Base64 Data URL（用于导出高清 PNG 防止画布跨域污染）
      */
-    function getSortedIndexEntries() {
-      const map = getCurrentIndexMap();
-      return Object.entries(map)
-        .map(([id, meta]) => ({ id: String(id), numId: Number(id) || 0, ...meta }))
-        .sort((a, b) => b.numId - a.numId);
+    async function fetchImageAsDataUrl(url) {
+      if (!url) return '';
+      if (url.startsWith('data:')) return url;
+      if (state.imageDataUrlCache.has(url)) {
+        return state.imageDataUrlCache.get(url);
+      }
+      try {
+        const resp = await fetch(url, { mode: 'cors' });
+        if (!resp.ok) return '';
+        const ct = (resp.headers.get('content-type') || '').toLowerCase();
+        if (!ct.startsWith('image/')) return '';
+        const blob = await resp.blob();
+        const dataUrl = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+          reader.onerror = () => resolve('');
+          reader.readAsDataURL(blob);
+        });
+        if (dataUrl) {
+          state.imageDataUrlCache.set(url, dataUrl);
+        }
+        return dataUrl;
+      } catch (_) {
+        return '';
+      }
     }
 
-    function formatSeasonOptionText(item) {
-      let tag = '[未定]';
-      if (item.live_begin) tag = '[正式服]';
-      else if (item.begin) tag = '[测试服]';
-
-      const start = (item.live_begin || item.begin || '').slice(0, 10);
-      const end = (item.live_end || item.end || '').slice(0, 10);
-      const dateText = start && end ? `${start} ~ ${end}` : (start || '日期未知');
-      return `${item.id} · ${tag} · ${dateText}`;
+    /**
+     * 启动时异步探测 static.nanoka.cc 官方属性图标，命中则缓存为 Data URL
+     */
+    async function probeOfficialElementIcons() {
+      let updated = false;
+      await Promise.all(
+        ELEMENT_ORDER.map(async (elKey) => {
+          const meta = ELEMENT_META[elKey];
+          for (const fname of meta.candidates) {
+            const url = ASSET_BASE + '/' + fname;
+            const dataUrl = await fetchImageAsDataUrl(url);
+            if (dataUrl) {
+              state.remoteElementIcons[elKey] = dataUrl;
+              updated = true;
+              break;
+            }
+          }
+        })
+      );
+      if (updated && state.currentRenderedData.length > 0) {
+        renderCanvasFromCurrentData();
+      }
     }
 
-    function populateSlotDropdowns() {
-      const entries = getSortedIndexEntries();
+    /* ============================================================================
+     * 6. 需求 2：全历史赛季索引解析、严格 ID 过滤与快捷翻页
+     * ============================================================================ */
+
+    function getSeasonSeq(idStr) {
+      const s = String(idStr || '').trim();
+      if (s.length === 6) return Number(s.slice(0, 5)) || 0;
+      return Number(s) || 0;
+    }
+
+    function buildSeasonEntries(rawObj, kind) {
+      const list = [];
+      for (const [id, meta] of Object.entries(rawObj || {})) {
+        const idStr = String(id).trim();
+        const seq = getSeasonSeq(idStr);
+
+        if (kind === 'boss') {
+          if (seq < 69001) continue;
+        } else if (kind === 'shiyu') {
+          // 排除 61001 稳定节点 与 61002 纷争节点
+          if (seq < 61003) continue;
+        }
+
+        list.push({
+          id: idStr,
+          numId: Number(idStr) || 0,
+          seq,
+          zone_type: Number(meta?.zone_type || 0),
+          begin: meta?.begin || '',
+          end: meta?.end || '',
+          live_begin: meta?.live_begin || '',
+          live_end: meta?.live_end || '',
+          zh: meta?.zh || '',
+        });
+      }
+
+      // 按 seq 降序（最新在前），同 seq 按完整数字 ID 降序
+      list.sort((a, b) => (b.seq - a.seq) || (b.numId - a.numId));
+      return list;
+    }
+
+    function getFilteredSeasonList(modeOverride = state.mode) {
+      const kind = MODE_CONFIG[modeOverride].kind;
+      const all = state.indexes[kind] || [];
+      if (modeOverride === 'boss_hard') {
+        // 绝境危局自 3.1 版本 ID 690421 起引入，忽略更早期数
+        return all.filter((item) => item.seq >= 69042);
+      }
+      return all;
+    }
+
+    function formatSeasonOptionLabel(item) {
+      const liveDate = (item.live_begin || '').slice(0, 10);
+      const betaDate = (item.begin || '').slice(0, 10);
+      if (liveDate) {
+        return '#' + item.id + ' · 正式服 (' + liveDate + ')';
+      }
+      if (betaDate) {
+        return '#' + item.id + ' · 测试服 (' + betaDate + ')';
+      }
+      return '#' + item.id + ' · 日期待定';
+    }
+
+    function populateSlotSelects() {
+      const list = getFilteredSeasonList();
+      dom.seasonCountPill.textContent = '共 ' + list.length + ' 期';
+      dom.seasonCountPill.classList.toggle('hidden', list.length === 0);
+
       const optionsHtml = [
-        `<option value="">(留空)</option>`,
-        ...entries.map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(formatSeasonOptionText(item))}</option>`),
+        '<option value="">(留空)</option>',
+        ...list.map(
+          (item) =>
+            '<option value="' + escapeHtml(item.id) + '">' + escapeHtml(formatSeasonOptionLabel(item)) + '</option>'
+        ),
       ].join('');
 
       dom.slotSelects.forEach((sel, idx) => {
@@ -672,1094 +918,1334 @@
     }
 
     /**
-     * 智能一键选期：
-     * - beta: 拥有最新 begin 且无 live_begin 的同批次 3 期（按 ID 升序）；若无测试服期则自动回退到正式服最近 3 期
-     * - live: 带 live_begin 的最近 3 期（按时间/ID 升序）
-     * - latest: 最大 ID 倒数取 3 期并升序排列
+     * 按时间正序（较早 -> 较新）填充 3 个期数槽位
      */
-    function applyPresetSlots(presetType) {
-      const entries = getSortedIndexEntries();
-      if (entries.length === 0) {
-        state.slots = ['', '', ''];
-        populateSlotDropdowns();
-        return;
-      }
-
-      let picked = [];
-
-      if (presetType === 'beta') {
-        const betas = entries.filter((e) => e.begin && !e.live_begin);
-        if (betas.length > 0) {
-          // 找出最新 begin 时间戳
-          const maxBegin = betas.reduce((max, cur) => (cur.begin > max ? cur.begin : max), '');
-          const sameBatch = betas.filter((e) => e.begin === maxBegin);
-          if (sameBatch.length >= 3) {
-            picked = sameBatch
-              .sort((a, b) => b.numId - a.numId)
-              .slice(0, 3)
-              .sort((a, b) => a.numId - b.numId);
-          } else {
-            // 不足 3 期时按 begin 降序 + ID 降序补足 3 期，再按 ID 升序
-            picked = betas
-              .sort((a, b) => (b.begin.localeCompare(a.begin) || b.numId - a.numId))
-              .slice(0, 3)
-              .sort((a, b) => a.numId - b.numId);
-          }
-        } else {
-          // 当前版本为正式服时，自动回退到正式服最近 3 期
-          return applyPresetSlots('live');
-        }
-      } else if (presetType === 'live') {
-        const lives = entries.filter((e) => Boolean(e.live_begin));
-        if (lives.length > 0) {
-          picked = lives
-            .sort((a, b) => (b.live_begin.localeCompare(a.live_begin) || b.numId - a.numId))
-            .slice(0, 3)
-            .sort((a, b) => (a.live_begin.localeCompare(b.live_begin) || a.numId - b.numId));
-        } else {
-          return applyPresetSlots('latest');
-        }
-      } else {
-        picked = entries
-          .slice(0, 3)
-          .sort((a, b) => a.numId - b.numId);
-      }
-
-      state.slots = [
-        picked[0]?.id || '',
-        picked[1]?.id || '',
-        picked[2]?.id || '',
-      ];
+    function fillSlotsChronologically(pickedDesc) {
+      const asc = [...pickedDesc].reverse(); // older -> newer
+      state.slots = [asc[0]?.id || '', asc[1]?.id || '', asc[2]?.id || ''];
       dom.slotSelects.forEach((sel, idx) => {
         sel.value = state.slots[idx];
       });
     }
 
-    /* ============================================================================
-     * 核心数据解析与精确数值计算（严格 Math.floor）
-     * ============================================================================ */
-
-    /**
-     * 计算危局强袭战 Boss 的 Lv.max 与 1~max 累计数据
-     */
-    function computeBossTableMetrics(bossAdjust, zoneType, monsterStats) {
-      const minKey = zoneType === 1002 ? 1301 : 1001;
-      const maxKey = zoneType === 1002 ? 1399 : 1099;
-
-      const entries = Object.entries(bossAdjust || {})
-        .map(([k, v]) => ({ key: Number(k), ...v }))
-        .filter((item) => Number.isFinite(item.key) && item.key >= minKey && item.key <= maxKey)
-        .sort((a, b) => a.key - b.key);
-
-      if (entries.length === 0) {
-        const hp = Math.floor(monsterStats?.hp || 0);
-        const atk = Math.floor(monsterStats?.attack || 0);
-        return {
-          maxLv: 1,
-          lvHp: hp,
-          sumHp: hp,
-          atk,
-          lvPoints: 0,
-          sumPoints: 0,
-        };
+    function applyPreset(presetType) {
+      const list = getFilteredSeasonList();
+      if (list.length === 0) {
+        state.slots = ['', '', ''];
+        populateSlotSelects();
+        return;
       }
-
-      const maxLv = entries.length;
-      const last = entries[entries.length - 1];
-      const baseHp = Number(monsterStats?.hp || 0);
-      const baseAtk = Number(monsterStats?.attack || 0);
-
-      // 单条最高级生命值
-      const lvHp = Math.floor(baseHp * (Number(last.hp || 0) / 10000));
-      // 先累计倍率再乘基础血量并 Math.floor，确保与原站个位数一致
-      const hpRateSum = entries.reduce((sum, e) => sum + Number(e.hp || 0), 0);
-      const sumHp = Math.floor(baseHp * (hpRateSum / 10000));
-      // 最高级与累计列攻击力均为 Lv.max 攻击力
-      const atk = Math.floor(baseAtk * (1 + Number(last.atk || 0) / 10000));
-      // 积分
-      const lvPoints = Number(last.points || 0);
-      const sumPoints = entries.reduce((sum, e) => sum + Number(e.points || 0), 0);
-
-      return { maxLv, lvHp, sumHp, atk, lvPoints, sumPoints };
+      if (presetType === 'live') {
+        const liveList = list.filter((item) => Boolean(item.live_begin));
+        const picked = (liveList.length > 0 ? liveList : list).slice(0, 3);
+        fillSlotsChronologically(picked);
+        return;
+      }
+      // 默认最新 3 期
+      fillSlotsChronologically(list.slice(0, 3));
     }
 
-    /**
-     * 解析一期危局强袭战数据（普通或绝境）
-     */
-    function parseBossSeason(detail, isHard) {
-      const modes = Array.isArray(detail?.modes) ? detail.modes : [];
-      let targetMode = null;
+    function shiftSeasonWindow(direction) {
+      const list = getFilteredSeasonList();
+      if (list.length === 0) return;
 
-      if (isHard) {
-        targetMode = modes.find((m) => Number(m.zone_type) === 1002) || null;
-      } else {
-        targetMode =
-          modes.find((m) => Number(m.zone_type) === 1001) ||
-          (modes.length > 0 ? modes[modes.length - 1] : null);
+      // 找到当前所选槽位中最新那一期在降序 list 中的位置
+      const selectedIndices = state.slots
+        .map((id) => list.findIndex((item) => item.id === id))
+        .filter((i) => i >= 0);
+
+      const currentNewestIdx = selectedIndices.length > 0 ? Math.min(...selectedIndices) : 0;
+      const maxStart = Math.max(0, list.length - 3);
+      // direction === 'prev' 表示往更早翻页（索引增大），'next' 表示往更新翻页（索引减小）
+      const delta = direction === 'prev' ? 3 : -3;
+      const nextStart = Math.max(0, Math.min(maxStart, currentNewestIdx + delta));
+
+      if (nextStart === currentNewestIdx && selectedIndices.length > 0) {
+        showToast(direction === 'prev' ? '已经到达最早的历史期数' : '已经是最新的 3 期', 'warn');
+        return;
       }
 
-      // 提取可选增益（绝境缺失时尝试从普通模式兜底显示）
-      const fallbackMode = modes.find((m) => Number(m.zone_type) === 1001) || modes[0] || null;
-      const buffSourceStages = Object.values((targetMode || fallbackMode)?.zone || {}).sort(
-        (a, b) => Number(a.stage_num || 0) - Number(b.stage_num || 0)
-      );
-      const selectableBuffs = Object.values(buffSourceStages[0]?.selectable_buff || {}).filter(
-        (b) => b && (b.title || b.desc)
-      );
+      fillSlotsChronologically(list.slice(nextStart, nextStart + 3));
+    }
 
-      if (!targetMode) {
+    /* ============================================================================
+     * 7. 需求 3：危局 & 式舆数据解析与精确血量/攻击/积分核算
+     * ============================================================================ */
+
+    function parseElementAffinities(elementObj) {
+      const weaknesses = [];
+      const resistances = [];
+      if (!elementObj || typeof elementObj !== 'object') {
+        return { weaknesses, resistances };
+      }
+      for (const key of ELEMENT_ORDER) {
+        const val = Number(elementObj[key] || 0);
+        if (val > 0) weaknesses.push(key);
+        else if (val < 0) resistances.push(key);
+      }
+      return { weaknesses, resistances };
+    }
+
+    function computeBossMetrics(stats, bossAdjust, isHard) {
+      const baseHp = Number(stats?.hp || 0);
+      const baseAtk = Number(stats?.attack || 0);
+      const startKey = isHard ? 1301 : 1001;
+      const endKey = isHard ? 1324 : 1029;
+      const maxLv = isHard ? 24 : 29;
+
+      const getAdj = (k) => {
+        const raw = bossAdjust?.[String(k)] || bossAdjust?.[k];
+        if (raw && typeof raw === 'object') return raw;
+        return FALLBACK_BOSS_ADJUST[k] || { hp: 0, atk: 0, points: 0 };
+      };
+
+      let sumHpRaw = 0;
+      let sumPoints = 0;
+      for (let k = startKey; k <= endKey; k++) {
+        const adj = getAdj(k);
+        sumHpRaw += baseHp * (Number(adj.hp || 0) / 10000);
+        sumPoints += Number(adj.points || 0);
+      }
+
+      const lastAdj = getAdj(endKey);
+      const lvHp = Math.floor(baseHp * (Number(lastAdj.hp || 0) / 10000));
+      const sumHp = Math.floor(sumHpRaw);
+      const atk = Math.floor(baseAtk * (1 + Number(lastAdj.atk || 0) / 10000));
+      const lvPoints = Number(lastAdj.points || 0);
+
+      return {
+        maxLv,
+        lvHp,
+        sumHp,
+        atk,
+        lvPoints,
+        sumPoints,
+      };
+    }
+
+    function extractBossSeasonModel(detail, mode, seasonMeta) {
+      const isHard = mode === 'boss_hard';
+      const targetZoneType = isHard ? 1002 : 1001;
+      const modes = Array.isArray(detail?.modes) ? detail.modes : [];
+
+      let pickedMode = modes.find((m) => Number(m?.zone_type) === targetZoneType);
+      if (!pickedMode && !isHard) {
+        pickedMode = modes[0] || null;
+      }
+
+      if (!pickedMode || !pickedMode.zone) {
         return {
-          seasonId: detail?.id,
-          missingHard: isHard,
-          selectableBuffs,
+          seasonId: String(seasonMeta?.id || detail?.id || ''),
+          seasonSeq: getSeasonSeq(seasonMeta?.id || detail?.id || ''),
+          seasonMeta,
+          selectableBuffs: [],
           bosses: [],
+          missingMode: true,
         };
       }
 
-      const stages = Object.values(targetMode.zone || {})
-        .sort((a, b) => Number(a.stage_num || 0) - Number(b.stage_num || 0))
-        .slice(0, isHard ? 1 : 3);
+      const zones = Object.values(pickedMode.zone).sort(
+        (a, b) => Number(a?.stage_num || 0) - Number(b?.stage_num || 0)
+      );
 
-      const zoneType = Number(targetMode.zone_type || (isHard ? 1002 : 1001));
+      // 提取 3 项可选增益
+      let rawBuffsObj = null;
+      for (const z of zones) {
+        if (z?.selectable_buff && Object.keys(z.selectable_buff).length > 0) {
+          rawBuffsObj = z.selectable_buff;
+          break;
+        }
+      }
+      const selectableBuffs = Object.values(rawBuffsObj || {})
+        .slice(0, 3)
+        .map((b) => ({
+          title: (b?.title || '').trim() || '增益',
+          desc: b?.desc || '',
+        }));
 
-      const bosses = stages.map((stage) => {
-        const rooms = Object.values(stage.layer_room || {});
-        const firstRoom = rooms[0] || {};
-        const monsters = Object.values(firstRoom.monster_list || {});
-        const monster = monsters[0] || {};
-        const stats = monster.stats || {};
+      const targetZones = isHard ? zones.slice(0, 1) : zones.slice(0, 3);
+      const bosses = targetZones.map((z) => {
+        const firstRoom = Object.values(z?.layer_room || {})[0] || {};
+        const firstMonster = Object.values(firstRoom?.monster_list || {})[0] || {};
+        const st = firstMonster?.stats || {};
+        const aff = parseElementAffinities(firstMonster?.element);
+        const metrics = computeBossMetrics(st, detail?.boss_adjust, isHard);
 
-        const metrics = computeBossTableMetrics(detail.boss_adjust, zoneType, stats);
-        const affinities = parseElementAffinities(monster.element);
-
+        const displayName = (firstMonster?.name || z?.name || '未知首领').trim();
         return {
-          name: monster.name || stage.name || '未知首领',
-          imageUrl: extractAssetWebpUrl(monster.image),
-          fallbackIconUrl: extractAssetWebpUrl(firstRoom.monster_icon),
-          def: Math.floor(Number(stats.defence || 0)),
-          stun: Math.floor(Number(stats.stun || 0)),
-          anomaly: Math.floor(Number(stats.attribute_infliction || 0)),
+          handbookId: Number(firstMonster?.id || 0),
+          name: displayName,
+          normName: normalizeMonsterName(displayName),
+          imageUrl: extractAssetWebpUrl(firstMonster?.image || firstRoom?.monster_icon),
+          fallbackIconUrl: extractAssetWebpUrl(firstRoom?.monster_icon),
+          def: Math.floor(Number(st.defence || 0)),
+          stun: Math.floor(Number(st.stun || 0)),
+          anomaly: Math.floor(Number(st.attribute_infliction || 0)),
+          weaknesses: aff.weaknesses,
+          resistances: aff.resistances,
           metrics,
-          weaknesses: affinities.weaknesses,
-          resistances: affinities.resistances,
         };
       });
 
       return {
-        seasonId: detail?.id,
-        missingHard: false,
+        seasonId: String(seasonMeta?.id || detail?.id || ''),
+        seasonSeq: getSeasonSeq(seasonMeta?.id || detail?.id || ''),
+        seasonMeta,
         selectableBuffs,
         bosses,
+        missingMode: false,
       };
     }
 
-    /**
-     * 过滤式舆房间的核心关卡 Buff（排除空描述与通用计分规则）
-     */
-    function extractShiyuRoomBuffs(layerBuffObj) {
-      return Object.values(layerBuffObj || {}).filter((b) => {
-        if (!b || !b.desc || !b.desc.trim()) return false;
-        const title = (b.title || '').trim();
-        const desc = b.desc;
-        if (!title && (desc.includes('总得分上限') || desc.includes('伤害得分') || desc.includes('倍率加成'))) {
-          return false;
-        }
+    function extractShiyuBuffs(layerBuffObj) {
+      const entries = Object.entries(layerBuffObj || {}).map(([id, b]) => ({
+        id: String(id),
+        title: String(b?.title || '').trim(),
+        desc: String(b?.desc || '').trim(),
+      }));
+
+      // 过滤空描述与通用得分规则说明（如 62001001 无标题得分说明）
+      const realBuffs = entries.filter((b) => {
+        if (!b.desc) return false;
+        if (!b.title && (b.desc.includes('伤害得分') || b.desc.includes('总得分上限'))) return false;
         return true;
       });
+
+      // 如果有带标题的核心 Buff，优先只展示带标题的（剔除空白标题的规则项）
+      const titled = realBuffs.filter((b) => b.title.length > 0);
+      return titled.length > 0 ? titled : realBuffs;
     }
 
-    /**
-     * 解析一期式舆防卫战数据（优先取带 child 的最大防线，兼容老版本无 child 防线）
-     */
-    function parseShiyuSeason(detail) {
+    function mapShiyuMonster(m, fallbackRoomIcon) {
+      const st = m?.stats || {};
+      const aff = parseElementAffinities(m?.element);
+      const name = String(m?.name || '未知敌人').trim();
+      const hpRaw = Number(st.hp || 0);
+      return {
+        handbookId: Number(m?.id || 0),
+        name,
+        normName: normalizeMonsterName(name),
+        imageUrl: extractAssetWebpUrl(m?.image || fallbackRoomIcon),
+        fallbackIconUrl: extractAssetWebpUrl(fallbackRoomIcon),
+        hpRaw,
+        hp: Math.floor(hpRaw),
+        atk: Math.floor(Number(st.attack || 0)),
+        def: Math.floor(Number(st.defence || 0)),
+        stun: Math.floor(Number(st.stun || 0)),
+        anomaly: Math.floor(Number(st.attribute_infliction || 0)),
+        weaknesses: aff.weaknesses,
+        resistances: aff.resistances,
+      };
+    }
+
+    function extractShiyuSeasonModel(detail, seasonMeta) {
       const zoneMap = detail?.zone || {};
       const zones = Object.values(zoneMap);
+      const seasonId = String(seasonMeta?.id || detail?.id || '');
+      const seasonSeq = getSeasonSeq(seasonId);
 
-      // 优先查找有非空 child 且 stage_num 最大的父节点（新版第五防线三房间）
-      const parentsWithChild = zones
-        .filter((z) => Array.isArray(z.child) && z.child.length > 0)
-        .sort((a, b) => Number(b.stage_num || 0) - Number(a.stage_num || 0));
+      // 优先检查带非空 child 数组的最大 stage_num（新版 3 路第五防线）
+      const parents = zones
+        .filter((z) => Array.isArray(z?.child) && z.child.length > 0)
+        .sort((a, b) => Number(b?.stage_num || 0) - Number(a?.stage_num || 0));
 
-      if (parentsWithChild.length > 0) {
-        const parent = parentsWithChild[0];
+      if (parents.length > 0) {
+        const parent = parents[0];
         const rooms = parent.child
           .map((cid) => zoneMap[String(cid)])
           .filter(Boolean)
-          .map((room) => {
-            const buffs = extractShiyuRoomBuffs(room.layer_buff);
-            const lrList = Object.values(room.layer_room || {});
-            const firstLr = lrList[0] || {};
-            const monsters = Object.values(firstLr.monster_list || {}).map((m) => {
-              const st = m.stats || {};
-              const aff = parseElementAffinities(m.element);
-              return {
-                name: m.name || '未知敌人',
-                imageUrl: extractAssetWebpUrl(m.image),
-                fallbackIconUrl: extractAssetWebpUrl(firstLr.monster_icon),
-                hp: Math.floor(Number(st.hp || 0)),
-                atk: Math.floor(Number(st.attack || 0)),
-                def: Math.floor(Number(st.defence || 0)),
-                stun: Math.floor(Number(st.stun || 0)),
-                anomaly: Math.floor(Number(st.attribute_infliction || 0)),
-                weaknesses: aff.weaknesses,
-                resistances: aff.resistances,
-              };
-            });
+          .map((room, rIdx) => {
+            const buffs = extractShiyuBuffs(room.layer_buff);
+            const firstLr = Object.values(room.layer_room || {})[0] || {};
+            const monsters = Object.values(firstLr.monster_list || {})
+              .map((m) => mapShiyuMonster(m, firstLr.monster_icon))
+              .sort((a, b) => b.hpRaw - a.hpRaw);
             return {
-              name: room.name || '',
+              roomLabel: room.name || '房间 ' + (rIdx + 1),
               buffs,
               monsters,
             };
           });
-        return { seasonId: detail?.id, rooms };
-      }
 
-      // 兜底兼容早期无 child 的剧变节点（取最大 stage_num 并将 layer_room 各房间展开）
-      const topStage = zones.sort((a, b) => Number(b.stage_num || 0) - Number(a.stage_num || 0))[0];
-      if (!topStage) {
-        return { seasonId: detail?.id, rooms: [] };
-      }
-
-      const stageBuffs = extractShiyuRoomBuffs(topStage.layer_buff);
-      const rooms = Object.values(topStage.layer_room || {}).map((lr, idx) => {
-        const monsters = Object.values(lr.monster_list || {}).map((m) => {
-          const st = m.stats || {};
-          const aff = parseElementAffinities(m.element);
-          return {
-            name: m.name || '未知敌人',
-            imageUrl: extractAssetWebpUrl(m.image),
-            fallbackIconUrl: extractAssetWebpUrl(lr.monster_icon),
-            hp: Math.floor(Number(st.hp || 0)),
-            atk: Math.floor(Number(st.attack || 0)),
-            def: Math.floor(Number(st.defence || 0)),
-            stun: Math.floor(Number(st.stun || 0)),
-            anomaly: Math.floor(Number(st.attribute_infliction || 0)),
-            weaknesses: aff.weaknesses,
-            resistances: aff.resistances,
-          };
-        });
         return {
-          name: idx === 0 ? '上半' : idx === 1 ? '下半' : `房间 ${idx + 1}`,
-          buffs: idx === 0 ? stageBuffs : [],
+          seasonId,
+          seasonSeq,
+          seasonMeta,
+          isLegacy: false,
+          sharedBuffs: [],
+          rooms,
+        };
+      }
+
+      // 兼容老版两路剧变节点 / 奇袭节点（取最大 stage_num）
+      const topStage = [...zones].sort(
+        (a, b) => Number(b?.stage_num || 0) - Number(a?.stage_num || 0)
+      )[0];
+
+      if (!topStage) {
+        return {
+          seasonId,
+          seasonSeq,
+          seasonMeta,
+          isLegacy: true,
+          sharedBuffs: [],
+          rooms: [],
+        };
+      }
+
+      const sharedBuffs = extractShiyuBuffs(topStage.layer_buff);
+      const lrEntries = Object.entries(topStage.layer_room || {}).sort(
+        ([a], [b]) => Number(a) - Number(b)
+      );
+
+      const rooms = lrEntries.map(([, lr], idx) => {
+        const monsters = Object.values(lr.monster_list || {})
+          .map((m) => mapShiyuMonster(m, lr.monster_icon))
+          .sort((a, b) => b.hpRaw - a.hpRaw);
+        const halfText = lrEntries.length === 1 ? '单路防线' : idx === 0 ? '上半防线' : idx === 1 ? '下半防线' : '防线 ' + (idx + 1);
+        return {
+          roomLabel: (topStage.name || '最终防线') + ' · ' + halfText,
+          buffs: [],
           monsters,
         };
       });
 
-      return { seasonId: detail?.id, rooms };
+      return {
+        seasonId,
+        seasonSeq,
+        seasonMeta,
+        isLegacy: true,
+        sharedBuffs,
+        rooms,
+      };
     }
 
     /* ============================================================================
-     * HTML 渲染层（高还原度深色高对比度一图流）
+     * 8. 需求 4：后台并发历史检索引擎（上期血量 & 失衡值变动对比）
      * ============================================================================ */
+
+    function makeMonsterIdentityKey(monster) {
+      if (monster.handbookId && monster.handbookId > 0) {
+        return 'id:' + monster.handbookId;
+      }
+      return 'name:' + (monster.normName || normalizeMonsterName(monster.name));
+    }
+
+    function makeHistoryCacheKey(version, mode, seasonSeq, monster) {
+      return version + '|' + mode + '|' + seasonSeq + '|' + makeMonsterIdentityKey(monster);
+    }
+
+    /**
+     * 从单期副本详情 JSON 中提取该模式下全部怪物快照（用于历史匹配）
+     */
+    function extractSnapshotsFromDetail(detail, mode, seasonMeta) {
+      const byId = new Map();
+      const byName = new Map();
+      const seasonId = String(seasonMeta?.id || detail?.id || '');
+      const seasonDate = (seasonMeta?.live_begin || seasonMeta?.begin || '').slice(0, 10);
+
+      if (mode === 'boss_normal' || mode === 'boss_hard') {
+        const model = extractBossSeasonModel(detail, mode, seasonMeta);
+        for (const b of model.bosses) {
+          const rec = {
+            seasonId,
+            seasonSeq: model.seasonSeq,
+            seasonDate,
+            lvHp: b.metrics.lvHp,
+            sumHp: b.metrics.sumHp,
+            stun: b.stun,
+          };
+          if (b.handbookId > 0 && !byId.has(b.handbookId)) byId.set(b.handbookId, rec);
+          if (b.normName && !byName.has(b.normName)) byName.set(b.normName, rec);
+        }
+      } else {
+        const model = extractShiyuSeasonModel(detail, seasonMeta);
+        for (const room of model.rooms) {
+          for (const m of room.monsters) {
+            const rec = {
+              seasonId,
+              seasonSeq: model.seasonSeq,
+              seasonDate,
+              lvHp: m.hp,
+              sumHp: m.hp,
+              stun: m.stun,
+            };
+            // 若同一期多房间出现同一怪物，保留血量较高者以防小怪干扰
+            if (m.handbookId > 0) {
+              const prev = byId.get(m.handbookId);
+              if (!prev || rec.lvHp > prev.lvHp) byId.set(m.handbookId, rec);
+            }
+            if (m.normName) {
+              const prevN = byName.get(m.normName);
+              if (!prevN || rec.lvHp > prevN.lvHp) byName.set(m.normName, rec);
+            }
+          }
+        }
+      }
+
+      return { byId, byName };
+    }
+
+    async function runHistoricalComparisonScan(renderedSeasons, version, mode) {
+      const token = ++state.currentScanToken;
+
+      // 收集当前画布上所有待查历史的怪物目标
+      const pendingTargets = [];
+      for (const s of renderedSeasons) {
+        if (!s || s.empty) continue;
+        const monsters =
+          mode === 'shiyu'
+            ? (s.rooms || []).flatMap((r) => r.monsters || [])
+            : s.bosses || [];
+
+        for (const m of monsters) {
+          const hKey = makeHistoryCacheKey(version, mode, s.seasonSeq, m);
+          if (!state.historyMap.has(hKey)) {
+            pendingTargets.push({
+              hKey,
+              seasonSeq: s.seasonSeq,
+              handbookId: m.handbookId,
+              normName: m.normName,
+            });
+          }
+        }
+      }
+
+      if (pendingTargets.length === 0) {
+        setScanStatus(renderedSeasons.some((s) => s && !s.empty), 'done', '往期对比完成');
+        return;
+      }
+
+      const kind = MODE_CONFIG[mode].kind;
+      const allFiltered = getFilteredSeasonList(mode); // seq 降序
+      const maxTargetSeq = Math.max(...pendingTargets.map((t) => t.seasonSeq));
+      const candidates = allFiltered.filter((item) => item.seq < maxTargetSeq);
+
+      if (candidates.length === 0) {
+        for (const t of pendingTargets) {
+          state.historyMap.set(t.hKey, null);
+        }
+        setScanStatus(true, 'done', '往期对比完成');
+        renderCanvasFromCurrentData();
+        return;
+      }
+
+      setScanStatus(true, 'scanning', '往期对比扫描中 (0/' + candidates.length + ')...');
+
+      const remaining = new Map(pendingTargets.map((t) => [t.hKey, t]));
+      const BATCH_SIZE = 6;
+      let scannedCount = 0;
+
+      for (let i = 0; i < candidates.length; i += BATCH_SIZE) {
+        if (token !== state.currentScanToken) return;
+        if (remaining.size === 0) break;
+
+        const batch = candidates.slice(i, i + BATCH_SIZE);
+        const batchResults = await Promise.all(
+          batch.map(async (cand) => {
+            try {
+              const detail = await fetchSeasonDetail(version, kind, cand.id);
+              return { cand, snaps: extractSnapshotsFromDetail(detail, mode, cand) };
+            } catch (_) {
+              return { cand, snaps: null };
+            }
+          })
+        );
+
+        if (token !== state.currentScanToken) return;
+
+        let foundAnyInBatch = false;
+        // 按降序逐一匹配，最先命中的即距离目标最近的往期遭遇
+        for (const { cand, snaps } of batchResults) {
+          scannedCount++;
+          if (!snaps) continue;
+
+          for (const [hKey, target] of remaining.entries()) {
+            if (cand.seq >= target.seasonSeq) continue;
+
+            let hit = null;
+            if (target.handbookId > 0 && snaps.byId.has(target.handbookId)) {
+              hit = snaps.byId.get(target.handbookId);
+            } else if (target.normName && snaps.byName.has(target.normName)) {
+              hit = snaps.byName.get(target.normName);
+            }
+
+            if (hit) {
+              state.historyMap.set(hKey, hit);
+              remaining.delete(hKey);
+              foundAnyInBatch = true;
+            }
+          }
+        }
+
+        setScanStatus(
+          true,
+          'scanning',
+          '往期对比扫描中 (' + Math.min(scannedCount, candidates.length) + '/' + candidates.length + ')...'
+        );
+
+        if (foundAnyInBatch) {
+          renderCanvasFromCurrentData();
+        }
+      }
+
+      if (token !== state.currentScanToken) return;
+
+      // 仍未命中的记为首次登场 (null)
+      for (const hKey of remaining.keys()) {
+        state.historyMap.set(hKey, null);
+      }
+
+      setScanStatus(true, 'done', '往期对比完成');
+      renderCanvasFromCurrentData();
+    }
+
+    /* ============================================================================
+     * 9. 画布 DOM 渲染组件（严格对照样例视觉风格与需求细节）
+     * ============================================================================ */
+
+    function renderElementIcon(elKey, size) {
+      const meta = ELEMENT_META[elKey];
+      if (!meta) return '';
+      const remoteUrl = state.remoteElementIcons[elKey];
+      if (remoteUrl) {
+        return (
+          '<img src="' + remoteUrl + '" alt="' + escapeHtml(meta.name) + '" width="' + size + '" height="' + size + '" ' +
+          'class="inline-block shrink-0 object-contain" style="width:' + size + 'px;height:' + size + 'px;" />'
+        );
+      }
+      return meta.svg(size);
+    }
 
     function renderAffinityBadges(keys, iconSize, textClass) {
       return keys
         .map((k) => {
           const meta = ELEMENT_META[k];
           if (!meta) return '';
-          return `
-            <span class="inline-flex items-center gap-1 ${textClass} font-medium text-[#ebe8f7] whitespace-nowrap">
-              ${meta.svg(iconSize)}
-              <span>${meta.name}</span>
-            </span>
-          `;
+          return (
+            '<span class="inline-flex items-center gap-1 whitespace-nowrap">' +
+            renderElementIcon(k, iconSize) +
+            '<span class="' + textClass + ' font-semibold" style="color:' + meta.color + ';">' +
+            escapeHtml(meta.name) +
+            '</span></span>'
+          );
         })
         .join('');
+    }
+
+    function renderMonsterPortrait(primaryUrl, fallbackUrl, altText, sizeClass) {
+      const safeAlt = escapeHtml(altText || 'Monster');
+      const placeholder = 'https://placehold.co/96x96/141122/736d91?text=ZZZ';
+      const src = primaryUrl || fallbackUrl || placeholder;
+      const fb = fallbackUrl && fallbackUrl !== src ? fallbackUrl : placeholder;
+      return (
+        '<div class="' + sizeClass + ' shrink-0 rounded-xl overflow-hidden bg-[#120f1c] border border-[#28223a] flex items-center justify-center">' +
+        '<img crossorigin="anonymous" src="' + escapeHtml(src) + '" alt="' + safeAlt + '" ' +
+        'data-fallback="' + escapeHtml(fb) + '" ' +
+        'onerror="if(this.dataset.step!==\'1\' && this.dataset.fallback){this.dataset.step=\'1\';this.src=this.dataset.fallback;}else{this.onerror=null;this.src=\'' + placeholder + '\';}" ' +
+        'class="w-full h-full object-cover" />' +
+        '</div>'
+      );
+    }
+
+    /**
+     * 血量增幅百分比徽章（精确到小数点后 1 位，基于 Lv.29 / Lv.24 血量计算）
+     */
+    function formatHpDiffBadge(currLvHp, prevLvHp, sizeClass) {
+      if (!prevLvHp || prevLvHp <= 0) return '';
+      const pct = ((currLvHp - prevLvHp) / prevLvHp) * 100;
+      const isPos = pct > 0.05;
+      const isNeg = pct < -0.05;
+      const color = isPos ? '#ff6b6b' : isNeg ? '#4ade80' : '#94a3b8';
+      const val = Math.abs(pct) < 0.05 ? 0 : pct;
+      const sign = val >= 0 ? '+' : '';
+      return (
+        '<span class="' + sizeClass + ' font-bold tabular-nums ml-1.5 whitespace-nowrap" style="color:' + color + ';">' +
+        '(' + sign + val.toFixed(1) + '%)</span>'
+      );
+    }
+
+    /**
+     * 失衡值变动百分比徽章（精确到个位；若为 0% 则完全隐藏）
+     */
+    function formatStunDiffBadge(currStun, prevStun, sizeClass) {
+      if (!prevStun || prevStun <= 0) return '';
+      const stunPct = Math.round(((currStun - prevStun) / prevStun) * 100);
+      if (stunPct === 0) return '';
+      const color = stunPct > 0 ? '#ff7849' : '#4ade80';
+      const sign = stunPct > 0 ? '+' : '';
+      return (
+        '<span class="' + sizeClass + ' font-bold tabular-nums ml-1 whitespace-nowrap" style="color:' + color + ';">' +
+        '(' + sign + stunPct + '%)</span>'
+      );
     }
 
     function renderBossBuffColumn(buffs, isHard) {
-      const headerCls = isHard ? 'text-[15px] text-[#7c7894] mb-3 font-medium' : 'text-[13px] text-[#7c7894] mb-2 font-medium';
-      const titleCls = isHard ? 'text-[17px] font-bold text-white mb-1' : 'text-[15px] font-bold text-white mb-0.5';
-      const descCls = isHard ? 'text-[14.5px] leading-[1.48] text-[#d2cfe3]' : 'text-[12.8px] leading-[1.42] text-[#ccc9de]';
-      const itemGap = isHard ? 'pb-3 mb-3 border-b border-[#1b182c]' : 'pb-2.5 mb-2.5 border-b border-[#1b182c]';
+      const titleCls = isHard ? 'text-[17px]' : 'text-[14px]';
+      const descCls = isHard ? 'text-[14px] leading-[1.52]' : 'text-[12.5px] leading-[1.45]';
+      const headerCls = isHard ? 'text-[14px]' : 'text-[12.5px]';
 
-      if (!buffs || buffs.length === 0) {
-        return `
-          <div class="flex flex-col">
-            <div class="${headerCls}">可选增益</div>
-            <div class="text-xs text-[#6e6a87]">暂无可选增益数据</div>
-          </div>
-        `;
-      }
+      const itemsHtml =
+        buffs.length > 0
+          ? buffs
+              .map(
+                (b, idx) =>
+                  '<div class="' + (idx > 0 ? 'pt-3 mt-3 border-t border-[#1e1a2c]' : '') + '">' +
+                  '<div class="' + titleCls + ' font-bold text-white mb-1">' + escapeHtml(b.title) + '</div>' +
+                  '<div class="' + descCls + ' text-[#d1cde3]">' + parseRichText(b.desc) + '</div>' +
+                  '</div>'
+              )
+              .join('')
+          : '<div class="text-xs text-[#6f6a87]">暂无可选增益数据</div>';
 
-      const itemsHtml = buffs
-        .map((b, i) => `
-          <div class="${i < buffs.length - 1 ? itemGap : ''}">
-            ${b.title ? `<div class="${titleCls}">${escapeHtml(b.title)}</div>` : ''}
-            <div class="${descCls}">${parseRichText(b.desc)}</div>
-          </div>
-        `)
-        .join('');
-
-      return `
-        <div class="flex flex-col">
-          <div class="${headerCls}">可选增益</div>
-          ${itemsHtml}
-        </div>
-      `;
+      return (
+        '<div class="bg-[#08060e] border border-[#1d182b] rounded-2xl p-4 flex flex-col justify-start">' +
+        '<div class="' + headerCls + ' font-semibold text-[#8782a3] pb-2.5 mb-2.5 border-b border-[#1e1a2c]">可选增益</div>' +
+        itemsHtml +
+        '</div>'
+      );
     }
 
-    function renderBossCard(boss, isHard) {
+    function renderBossCard(boss, seasonSeq, isHard) {
+      const mode = isHard ? 'boss_hard' : 'boss_normal';
       const m = boss.metrics;
+      const hKey = makeHistoryCacheKey(state.version, mode, seasonSeq, boss);
+      const isResolved = state.historyMap.has(hKey);
+      const prevRec = isResolved ? state.historyMap.get(hKey) : undefined;
+
+      const prevSubLabel = !isResolved
+        ? '检索往期...'
+        : prevRec
+          ? '#' + prevRec.seasonId + (prevRec.seasonDate ? ' · ' + prevRec.seasonDate.slice(5) : '')
+          : '首次登场';
+
+      const prevLvCell = !isResolved
+        ? '<span class="text-[#5e5a75]">...</span>'
+        : prevRec
+          ? fmtInt(prevRec.lvHp)
+          : '<span class="text-[#5e5a75]">—</span>';
+
+      const prevSumCell = !isResolved
+        ? '<span class="text-[#5e5a75]">...</span>'
+        : prevRec
+          ? fmtInt(prevRec.sumHp)
+          : '<span class="text-[#6c6882] text-[13px]">首次登场</span>';
+
+      // 需求 3：基于 Lv.29 / Lv.24 血量计算涨幅，并显示在「1~29」/「1~24」累计血量右侧
+      const hpDiffHtml = prevRec
+        ? formatHpDiffBadge(m.lvHp, prevRec.lvHp, isHard ? 'text-[19px]' : 'text-[13.5px]')
+        : '';
+
+      // 需求 4：失衡值变动百分比仅在非 0% 时显示
+      const stunDiffHtml = prevRec
+        ? formatStunDiffBadge(boss.stun, prevRec.stun, isHard ? 'text-[20px]' : 'text-[14.5px]')
+        : '';
+
       const hasAffinity = boss.weaknesses.length > 0 || boss.resistances.length > 0;
 
       if (isHard) {
-        return `
-          <div class="flex flex-col justify-between">
-            <!-- 顶部：大头像 + Boss 名称 + 面板 -->
-            <div class="flex items-center gap-5 mb-5">
-              ${renderMonsterImg(boss.imageUrl, boss.fallbackIconUrl, boss.name, 'w-[96px] h-[96px]')}
-              <div class="min-w-0 flex-1">
-                <div class="text-[34px] font-bold text-white leading-tight tracking-tight">${escapeHtml(boss.name)}</div>
-                <div class="text-[22px] text-[#bab6cf] mt-2 tabular-nums">
-                  DEF ${fmtInt(boss.def)} &nbsp;•&nbsp; Stun ${fmtInt(boss.stun)} &nbsp;•&nbsp; Anomaly ${fmtInt(boss.anomaly)}
-                </div>
-              </div>
-            </div>
-
-            <!-- 中部：大号数据卡片 -->
-            <div class="bg-[#100e1b] border border-[#242138] rounded-[16px] overflow-hidden">
-              <div class="grid grid-cols-[160px_1fr_1fr] items-center px-7 py-4 border-b border-[#221f35] text-[22px] text-[#bdb9d1]">
-                <div>#</div>
-                <div class="text-right tabular-nums">Lv.${m.maxLv}</div>
-                <div class="text-right tabular-nums">1~${m.maxLv}</div>
-              </div>
-              <div class="grid grid-cols-[160px_1fr_1fr] items-center px-7 py-4 border-b border-[#221f35]">
-                <div class="text-[26px] font-medium text-[#e7e4f5]">生命值</div>
-                <div class="text-right text-[28px] font-medium text-white tabular-nums">${fmtInt(m.lvHp)}</div>
-                <div class="text-right text-[28px] font-medium text-white tabular-nums">${fmtInt(m.sumHp)}</div>
-              </div>
-              <div class="grid grid-cols-[160px_1fr_1fr] items-center px-7 py-4 border-b border-[#221f35]">
-                <div class="text-[26px] font-medium text-[#e7e4f5]">攻击力</div>
-                <div class="text-right text-[28px] font-medium text-white tabular-nums">${fmtInt(m.atk)}</div>
-                <div class="text-right text-[28px] font-medium text-white tabular-nums">${fmtInt(m.atk)}</div>
-              </div>
-              <div class="grid grid-cols-[160px_1fr_1fr] items-center px-7 py-4">
-                <div class="text-[26px] font-medium text-[#e7e4f5]">积分</div>
-                <div class="text-right text-[28px] font-medium text-white tabular-nums">${fmtInt(m.lvPoints)}</div>
-                <div class="text-right text-[28px] font-medium text-white tabular-nums">${fmtInt(m.sumPoints)}</div>
-              </div>
-            </div>
-
-            <!-- 底部弱点与抗性（全空则隐藏） -->
-            ${
-              hasAffinity
-                ? `
-                  <div class="mt-3.5 px-1 flex items-center justify-between gap-4">
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                      ${
-                        boss.weaknesses.length > 0
-                          ? `<span class="text-[18px] text-[#8d89a6]">弱点</span>${renderAffinityBadges(boss.weaknesses, 22, 'text-[18px]')}`
-                          : ''
-                      }
-                    </div>
-                    <div class="flex items-center gap-2.5 flex-wrap">
-                      ${
-                        boss.resistances.length > 0
-                          ? `<span class="text-[18px] text-[#8d89a6]">抗性</span>${renderAffinityBadges(boss.resistances, 22, 'text-[18px]')}`
-                          : ''
-                      }
-                    </div>
-                  </div>
-                `
-                : ''
-            }
-          </div>
-        `;
+        return (
+          '<div class="bg-[#0e0b16] border border-[#231d33] rounded-2xl p-5 flex flex-col justify-between">' +
+          '  <div>' +
+          '    <div class="flex items-center gap-5 mb-5">' +
+          '      ' + renderMonsterPortrait(boss.imageUrl, boss.fallbackIconUrl, boss.name, 'w-[96px] h-[96px]') +
+          '      <div class="min-w-0 flex-1">' +
+          '        <div class="text-[34px] font-bold text-white leading-tight tracking-tight">' + escapeHtml(boss.name) + '</div>' +
+          '        <div class="text-[21px] text-[#bbb7d4] mt-2 tabular-nums flex items-center flex-wrap gap-x-2.5">' +
+          '          <span>DEF ' + fmtInt(boss.def) + '</span>' +
+          '          <span class="text-[#5c5775]">•</span>' +
+          '          <span>Stun ' + fmtInt(boss.stun) + stunDiffHtml + '</span>' +
+          '          <span class="text-[#5c5775]">•</span>' +
+          '          <span>Anomaly ' + fmtInt(boss.anomaly) + '</span>' +
+          '        </div>' +
+          '      </div>' +
+          '    </div>' +
+          '    <div class="bg-[#09070f] border border-[#241e36] rounded-[16px] overflow-hidden">' +
+          '      <div class="grid grid-cols-[22%_28%_50%] items-center px-6 py-3.5 border-b border-[#241e36] text-[20px] text-[#ada8c7]">' +
+          '        <div>#</div>' +
+          '        <div class="text-right tabular-nums">Lv.' + m.maxLv + '</div>' +
+          '        <div class="text-right tabular-nums">1~' + m.maxLv + '</div>' +
+          '      </div>' +
+          '      <div class="grid grid-cols-[22%_28%_50%] items-center px-6 py-3 border-b border-[#1d182b] bg-[#06050a]">' +
+          '        <div class="leading-tight">' +
+          '          <div class="text-[18px] font-medium text-[#9ca3af] whitespace-nowrap">上期生命值</div>' +
+          '          <div class="text-[12.5px] text-[#6b7280] mt-0.5 tabular-nums">' + escapeHtml(prevSubLabel) + '</div>' +
+          '        </div>' +
+          '        <div class="text-right text-[21px] font-medium text-[#9ca3af] tabular-nums">' + prevLvCell + '</div>' +
+          '        <div class="text-right text-[21px] font-medium text-[#9ca3af] tabular-nums">' + prevSumCell + '</div>' +
+          '      </div>' +
+          '      <div class="grid grid-cols-[22%_28%_50%] items-center px-6 py-3.5 border-b border-[#241e36]">' +
+          '        <div class="text-[24px] font-medium text-[#e9e6f7] whitespace-nowrap">生命值</div>' +
+          '        <div class="text-right text-[25px] font-semibold text-white tabular-nums">' + fmtInt(m.lvHp) + '</div>' +
+          '        <div class="text-right text-[25px] font-semibold text-white tabular-nums whitespace-nowrap">' + fmtInt(m.sumHp) + hpDiffHtml + '</div>' +
+          '      </div>' +
+          '      <div class="grid grid-cols-[22%_28%_50%] items-center px-6 py-3.5 border-b border-[#241e36]">' +
+          '        <div class="text-[24px] font-medium text-[#e9e6f7] whitespace-nowrap">攻击力</div>' +
+          '        <div class="text-right text-[25px] font-medium text-white tabular-nums">' + fmtInt(m.atk) + '</div>' +
+          '        <div class="text-right text-[25px] font-medium text-white tabular-nums">' + fmtInt(m.atk) + '</div>' +
+          '      </div>' +
+          '      <div class="grid grid-cols-[22%_28%_50%] items-center px-6 py-3.5">' +
+          '        <div class="text-[24px] font-medium text-[#e9e6f7] whitespace-nowrap">积分</div>' +
+          '        <div class="text-right text-[25px] font-medium text-white tabular-nums">' + fmtInt(m.lvPoints) + '</div>' +
+          '        <div class="text-right text-[25px] font-medium text-white tabular-nums">' + fmtInt(m.sumPoints) + '</div>' +
+          '      </div>' +
+          '    </div>' +
+          '  </div>' +
+          (hasAffinity
+            ? '<div class="mt-4 px-1 flex items-center justify-between gap-4">' +
+              '  <div class="flex items-center gap-2.5 flex-wrap">' +
+              (boss.weaknesses.length > 0
+                ? '<span class="text-[17px] text-[#8d89a6]">弱点</span>' + renderAffinityBadges(boss.weaknesses, 22, 'text-[17px]')
+                : '') +
+              '  </div>' +
+              '  <div class="flex items-center gap-2.5 flex-wrap">' +
+              (boss.resistances.length > 0
+                ? '<span class="text-[17px] text-[#8d89a6]">抗性</span>' + renderAffinityBadges(boss.resistances, 22, 'text-[17px]')
+                : '') +
+              '  </div>' +
+              '</div>'
+            : '') +
+          '</div>'
+        );
       }
 
-      // 普通危局卡片（每行 3 个 Boss 并排）
-      return `
-        <div class="flex flex-col justify-between h-full">
-          <div>
-            <!-- 顶部：头像 + 名称 + 面板 -->
-            <div class="flex items-start gap-3.5 mb-3.5 min-h-[76px]">
-              ${renderMonsterImg(boss.imageUrl, boss.fallbackIconUrl, boss.name, 'w-[76px] h-[76px]')}
-              <div class="min-w-0 flex-1 pt-0.5">
-                <div class="text-[24px] font-bold text-white leading-[1.2] break-words">${escapeHtml(boss.name)}</div>
-                <div class="text-[16px] text-[#b8b4cc] mt-2 tabular-nums">
-                  DEF ${fmtInt(boss.def)} &nbsp;•&nbsp; Stun ${fmtInt(boss.stun)} &nbsp;•&nbsp; Anomaly ${fmtInt(boss.anomaly)}
-                </div>
-              </div>
-            </div>
-
-            <!-- 中部：数据表格卡片 -->
-            <div class="bg-[#100e1b] border border-[#242138] rounded-[14px] overflow-hidden">
-              <div class="grid grid-cols-[100px_1fr_1fr] items-center px-5 py-2.5 border-b border-[#221f35] text-[17px] text-[#bdb9d1]">
-                <div>#</div>
-                <div class="text-right tabular-nums">Lv.${m.maxLv}</div>
-                <div class="text-right tabular-nums">1~${m.maxLv}</div>
-              </div>
-              <div class="grid grid-cols-[100px_1fr_1fr] items-center px-5 py-3 border-b border-[#221f35]">
-                <div class="text-[20px] font-medium text-[#e5e2f2]">生命值</div>
-                <div class="text-right text-[22px] font-medium text-white tabular-nums">${fmtInt(m.lvHp)}</div>
-                <div class="text-right text-[22px] font-medium text-white tabular-nums">${fmtInt(m.sumHp)}</div>
-              </div>
-              <div class="grid grid-cols-[100px_1fr_1fr] items-center px-5 py-3 border-b border-[#221f35]">
-                <div class="text-[20px] font-medium text-[#e5e2f2]">攻击力</div>
-                <div class="text-right text-[22px] font-medium text-white tabular-nums">${fmtInt(m.atk)}</div>
-                <div class="text-right text-[22px] font-medium text-white tabular-nums">${fmtInt(m.atk)}</div>
-              </div>
-              <div class="grid grid-cols-[100px_1fr_1fr] items-center px-5 py-3">
-                <div class="text-[20px] font-medium text-[#e5e2f2]">积分</div>
-                <div class="text-right text-[22px] font-medium text-white tabular-nums">${fmtInt(m.lvPoints)}</div>
-                <div class="text-right text-[22px] font-medium text-white tabular-nums">${fmtInt(m.sumPoints)}</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- 底部：弱点与抗性行 -->
-          ${
-            hasAffinity
-              ? `
-                <div class="mt-3 px-1 flex items-center justify-between gap-2 min-h-[26px]">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    ${
-                      boss.weaknesses.length > 0
-                        ? `<span class="text-[15px] text-[#8d89a6]">弱点</span>${renderAffinityBadges(boss.weaknesses, 18, 'text-[15px]')}`
-                        : ''
-                    }
-                  </div>
-                  <div class="flex items-center gap-2 flex-wrap">
-                    ${
-                      boss.resistances.length > 0
-                        ? `<span class="text-[15px] text-[#8d89a6]">抗性</span>${renderAffinityBadges(boss.resistances, 18, 'text-[15px]')}`
-                        : ''
-                    }
-                  </div>
-                </div>
-              `
-              : `<div class="mt-2"></div>`
-          }
-        </div>
-      `;
+      // 普通危局卡片（每行 3 位首领并排）
+      return (
+        '<div class="bg-[#0e0b16] border border-[#231d33] rounded-2xl p-4 flex flex-col justify-between h-full">' +
+        '  <div>' +
+        '    <div class="flex items-start gap-3.5 mb-3.5 min-h-[76px]">' +
+        '      ' + renderMonsterPortrait(boss.imageUrl, boss.fallbackIconUrl, boss.name, 'w-[76px] h-[76px]') +
+        '      <div class="min-w-0 flex-1 pt-0.5">' +
+        '        <div class="text-[22px] font-bold text-white leading-[1.2] break-words">' + escapeHtml(boss.name) + '</div>' +
+        '        <div class="text-[14.5px] text-[#b8b4cc] mt-1.5 tabular-nums flex items-center flex-wrap gap-x-1.5">' +
+        '          <span>DEF ' + fmtInt(boss.def) + '</span>' +
+        '          <span class="text-[#5e5a75]">•</span>' +
+        '          <span>Stun ' + fmtInt(boss.stun) + stunDiffHtml + '</span>' +
+        '          <span class="text-[#5e5a75]">•</span>' +
+        '          <span>Anomaly ' + fmtInt(boss.anomaly) + '</span>' +
+        '        </div>' +
+        '      </div>' +
+        '    </div>' +
+        '    <div class="bg-[#09070f] border border-[#241e36] rounded-[14px] overflow-hidden">' +
+        '      <div class="grid grid-cols-[22%_28%_50%] items-center px-3.5 py-2.5 border-b border-[#241e36] text-[15px] text-[#ada8c7]">' +
+        '        <div>#</div>' +
+        '        <div class="text-right tabular-nums">Lv.' + m.maxLv + '</div>' +
+        '        <div class="text-right tabular-nums">1~' + m.maxLv + '</div>' +
+        '      </div>' +
+        '      <div class="grid grid-cols-[22%_28%_50%] items-center px-3.5 py-2 border-b border-[#1d182b] bg-[#06050a]">' +
+        '        <div class="leading-tight">' +
+        '          <div class="text-[13px] font-medium text-[#9ca3af] whitespace-nowrap">上期生命值</div>' +
+        '          <div class="text-[10.5px] text-[#6b7280] mt-0.5 tabular-nums truncate">' + escapeHtml(prevSubLabel) + '</div>' +
+        '        </div>' +
+        '        <div class="text-right text-[15px] font-medium text-[#9ca3af] tabular-nums">' + prevLvCell + '</div>' +
+        '        <div class="text-right text-[15px] font-medium text-[#9ca3af] tabular-nums">' + prevSumCell + '</div>' +
+        '      </div>' +
+        '      <div class="grid grid-cols-[22%_28%_50%] items-center px-3.5 py-2.5 border-b border-[#241e36]">' +
+        '        <div class="text-[17px] font-medium text-[#e9e6f7] whitespace-nowrap">生命值</div>' +
+        '        <div class="text-right text-[17px] font-semibold text-white tabular-nums">' + fmtInt(m.lvHp) + '</div>' +
+        '        <div class="text-right text-[17px] font-semibold text-white tabular-nums whitespace-nowrap">' + fmtInt(m.sumHp) + hpDiffHtml + '</div>' +
+        '      </div>' +
+        '      <div class="grid grid-cols-[22%_28%_50%] items-center px-3.5 py-2.5 border-b border-[#241e36]">' +
+        '        <div class="text-[17px] font-medium text-[#e9e6f7] whitespace-nowrap">攻击力</div>' +
+        '        <div class="text-right text-[18px] font-medium text-white tabular-nums">' + fmtInt(m.atk) + '</div>' +
+        '        <div class="text-right text-[18px] font-medium text-white tabular-nums">' + fmtInt(m.atk) + '</div>' +
+        '      </div>' +
+        '      <div class="grid grid-cols-[22%_28%_50%] items-center px-3.5 py-2.5">' +
+        '        <div class="text-[17px] font-medium text-[#e9e6f7] whitespace-nowrap">积分</div>' +
+        '        <div class="text-right text-[18px] font-medium text-white tabular-nums">' + fmtInt(m.lvPoints) + '</div>' +
+        '        <div class="text-right text-[18px] font-medium text-white tabular-nums">' + fmtInt(m.sumPoints) + '</div>' +
+        '      </div>' +
+        '    </div>' +
+        '  </div>' +
+        (hasAffinity
+          ? '<div class="mt-3 px-0.5 flex items-center justify-between gap-2">' +
+            '  <div class="flex items-center gap-2 flex-wrap">' +
+            (boss.weaknesses.length > 0
+              ? '<span class="text-[14.5px] text-[#8d89a6]">弱点</span>' + renderAffinityBadges(boss.weaknesses, 18, 'text-[14.5px]')
+              : '') +
+            '  </div>' +
+            '  <div class="flex items-center gap-2 flex-wrap">' +
+            (boss.resistances.length > 0
+              ? '<span class="text-[14.5px] text-[#8d89a6]">抗性</span>' + renderAffinityBadges(boss.resistances, 18, 'text-[14.5px]')
+              : '') +
+            '  </div>' +
+            '</div>'
+          : '<div class="mt-3"></div>') +
+        '</div>'
+      );
     }
 
-    /**
-     * 渲染危局强袭战（普通 / 绝境）画布
-     */
-    function renderBossCanvas(parsedSeasons, isHard) {
-      const width = isHard ? 1280 : 1920;
-      state.currentCanvasWidth = width;
-      dom.exportCanvas.style.width = `${width}px`;
-
-      if (parsedSeasons.length === 0) {
-        dom.exportCanvas.innerHTML = `
-          <div class="py-24 text-center text-[#8e8aa6] text-lg">请在顶部至少选择一期副本数据</div>
-        `;
-        return;
+    function renderBossSheet(seasons, isHard) {
+      const validSeasons = seasons.filter((s) => s && !s.empty);
+      if (validSeasons.length === 0) {
+        return '<div class="py-24 text-center text-[#7c7794] text-lg">请在上方至少选择 1 期副本</div>';
       }
 
-      const rowsHtml = parsedSeasons
-        .map((season, rowIdx) => {
-          const isLast = rowIdx === parsedSeasons.length - 1;
-          const dividerCls = isLast ? '' : 'pb-6 mb-6 border-b border-[#191729]';
-
-          if (isHard) {
-            const rightHtml = season.missingHard || season.bosses.length === 0
-              ? `
-                <div class="flex items-center justify-center rounded-[16px] bg-[#100e1b] border border-dashed border-[#2d294a] p-10 text-center">
-                  <div>
-                    <div class="text-xl font-bold text-[#a8a3c2]">本期无绝境模式数据</div>
-                    <div class="text-sm text-[#706b8a] mt-1.5">赛季 ID ${escapeHtml(season.seasonId)} 未包含困难模式（zone_type 1002）</div>
-                  </div>
-                </div>
-              `
-              : renderBossCard(season.bosses[0], true);
-
-            return `
-              <div class="grid grid-cols-[420px_1fr] gap-7 items-center ${dividerCls}">
-                ${renderBossBuffColumn(season.selectableBuffs, true)}
-                ${rightHtml}
-              </div>
-            `;
+      const rowsHtml = validSeasons
+        .map((season, idx) => {
+          const divider = idx > 0 ? 'pt-5 mt-5 border-t border-[#1e1a2e]' : '';
+          if (season.missingMode || season.bosses.length === 0) {
+            return (
+              '<div class="py-10 text-center text-[#8782a3] bg-[#0c0a14] border border-[#231d33] rounded-2xl ' + divider + '">' +
+              '第 ' + (idx + 1) + ' 期 (#' + escapeHtml(season.seasonId) + ') 未包含当前模式的首领数据' +
+              '</div>'
+            );
           }
 
-          // 普通模式：左侧 340px 增益 + 右侧 3 列 Boss
-          const bossesHtml = season.bosses.map((b) => renderBossCard(b, false)).join('');
-          return `
-            <div class="grid grid-cols-[340px_repeat(3,1fr)] gap-5 items-stretch ${dividerCls}">
-              ${renderBossBuffColumn(season.selectableBuffs, false)}
-              ${bossesHtml}
-            </div>
-          `;
+          if (isHard) {
+            return (
+              '<div class="grid grid-cols-[440px_1fr] gap-5 items-stretch ' + divider + '">' +
+              renderBossBuffColumn(season.selectableBuffs, true) +
+              renderBossCard(season.bosses[0], season.seasonSeq, true) +
+              '</div>'
+            );
+          }
+
+          const cardsHtml = season.bosses
+            .map((boss) => renderBossCard(boss, season.seasonSeq, false))
+            .join('');
+
+          return (
+            '<div class="grid grid-cols-[360px_repeat(3,1fr)] gap-4 items-stretch ' + divider + '">' +
+            renderBossBuffColumn(season.selectableBuffs, false) +
+            cardsHtml +
+            '</div>'
+          );
         })
         .join('');
 
-      dom.exportCanvas.innerHTML = `
-        <div class="${isHard ? 'px-7 pt-5 pb-7' : 'px-6 pt-4 pb-7'}">
-          <div id="canvas-main-title" class="text-center text-[68px] font-black text-[#ff1a2a] leading-[1.12] tracking-wide mb-5">
-            ${escapeHtml(state.title)}
-          </div>
-          <div>${rowsHtml}</div>
-        </div>
-      `;
+      return (
+        '<div class="px-6 pt-5 pb-7 bg-[#000000]">' +
+        '  <div class="text-center mb-5">' +
+        '    <div class="text-[54px] font-black tracking-wide leading-none text-[#ff1a1a]">' +
+        escapeHtml(state.title || generateDefaultTitle(state.version, state.mode)) +
+        '    </div>' +
+        '  </div>' +
+        '  <div class="space-y-0">' + rowsHtml + '</div>' +
+        '</div>'
+      );
     }
 
-    /**
-     * 渲染式舆防卫战单个怪物卡片
-     */
-    function renderShiyuMonsterCard(m) {
-      const hasWeak = m.weaknesses.length > 0;
-      const hasRes = m.resistances.length > 0;
-      return `
-        <div class="bg-[#100e1b] border border-[#1f1c31] rounded-lg p-2 flex flex-col justify-between">
-          <div class="flex items-start gap-2">
-            ${renderMonsterImg(m.imageUrl, m.fallbackIconUrl, m.name, 'w-[50px] h-[50px]')}
-            <div class="min-w-0 flex-1">
-              <div class="text-[13px] font-bold text-white leading-snug break-words">${escapeHtml(m.name)}</div>
-              <div class="text-[11px] text-[#c2bed6] leading-[1.35] mt-0.5 tabular-nums">
-                HP ${fmtInt(m.hp)} · ATK ${fmtInt(m.atk)} · DEF ${fmtInt(m.def)}
-              </div>
-              <div class="text-[11px] text-[#9c97b5] leading-[1.35] tabular-nums">
-                Stun ${fmtInt(m.stun)} · Anomaly ${fmtInt(m.anomaly)}
-              </div>
-            </div>
-          </div>
-          ${
-            hasWeak || hasRes
-              ? `
-                <div class="mt-1.5 pt-1 border-t border-[#1b182c] flex items-center justify-between gap-1.5 flex-wrap text-[11px]">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    ${hasWeak ? `<span class="text-[#7c7894]">弱点</span>${renderAffinityBadges(m.weaknesses, 13, 'text-[11px]')}` : ''}
-                  </div>
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    ${hasRes ? `<span class="text-[#7c7894]">抗性</span>${renderAffinityBadges(m.resistances, 13, 'text-[11px]')}` : ''}
-                  </div>
-                </div>
-              `
-              : ''
-          }
-        </div>
-      `;
+    function renderShiyuMonsterCard(m, seasonSeq) {
+      const hKey = makeHistoryCacheKey(state.version, 'shiyu', seasonSeq, m);
+      const isResolved = state.historyMap.has(hKey);
+      const prevRec = isResolved ? state.historyMap.get(hKey) : undefined;
+
+      const hpDiffHtml = prevRec ? formatHpDiffBadge(m.hp, prevRec.lvHp, 'text-[10.5px]') : '';
+      const stunDiffHtml = prevRec ? formatStunDiffBadge(m.stun, prevRec.stun, 'text-[10.5px]') : '';
+
+      const prevLineHtml = !isResolved
+        ? '<div class="text-[10px] text-[#66627d] mt-0.5">检索上期...</div>'
+        : prevRec
+          ? '<div class="text-[10px] text-[#9297ab] mt-0.5 tabular-nums">上期HP ' + fmtInt(prevRec.lvHp) + ' <span class="text-[#666b7d]">#' + escapeHtml(prevRec.seasonId) + '</span></div>'
+          : '<div class="text-[10px] text-[#6b7280] mt-0.5">首次登场</div>';
+
+      return (
+        '<div class="bg-[#0e0b16] border border-[#231d33] rounded-xl p-2 flex flex-col justify-between">' +
+        '  <div class="flex items-start gap-2">' +
+        '    ' + renderMonsterPortrait(m.imageUrl, m.fallbackIconUrl, m.name, 'w-[44px] h-[44px]') +
+        '    <div class="min-w-0 flex-1">' +
+        '      <div class="text-[12.5px] font-bold text-white leading-tight truncate" title="' + escapeHtml(m.name) + '">' + escapeHtml(m.name) + '</div>' +
+        '      <div class="text-[10.5px] text-[#d5d1e8] mt-1 leading-snug tabular-nums">' +
+        '        <div class="whitespace-nowrap">HP <span class="font-semibold text-white">' + fmtInt(m.hp) + '</span>' + hpDiffHtml + '</div>' +
+        '        ' + prevLineHtml +
+        '        <div class="text-[#b1adc9] mt-0.5">ATK ' + fmtInt(m.atk) + ' · DEF ' + fmtInt(m.def) + '</div>' +
+        '        <div class="text-[#b1adc9]">Stun ' + fmtInt(m.stun) + stunDiffHtml + ' · Anom ' + fmtInt(m.anomaly) + '</div>' +
+        '      </div>' +
+        '    </div>' +
+        '  </div>' +
+        '  <div class="mt-2 pt-1.5 border-t border-[#1e192e] flex items-center justify-between gap-1 text-[10.5px]">' +
+        '    <div class="flex items-center gap-1 flex-wrap">' +
+        (m.weaknesses.length > 0
+          ? '<span class="text-[#807b99]">弱点</span>' + renderAffinityBadges(m.weaknesses, 13, 'text-[10.5px]')
+          : '<span class="text-[#595570]">无弱点</span>') +
+        '    </div>' +
+        '    <div class="flex items-center gap-1 flex-wrap">' +
+        (m.resistances.length > 0
+          ? '<span class="text-[#807b99]">抗性</span>' + renderAffinityBadges(m.resistances, 13, 'text-[10.5px]')
+          : '') +
+        '    </div>' +
+        '  </div>' +
+        '</div>'
+      );
     }
 
-    /**
-     * 渲染式舆防卫战三期并排画布（2280px 宽，红 / 黄 / 蓝三色边框）
-     */
-    function renderShiyuCanvas(slotItems) {
-      const accents = [
-        { label: '第一期', titleColor: '#ff3b30', borderColor: '#e53935' },
-        { label: '第二期', titleColor: '#ffd60a', borderColor: '#f2c518' },
-        { label: '第三期', titleColor: '#3399ff', borderColor: '#2b88ff' },
-      ];
+    function renderShiyuBuffBlock(buffs) {
+      if (!buffs || buffs.length === 0) return '';
+      return buffs
+        .map(
+          (b) =>
+            '<div class="mb-2.5">' +
+            (b.title ? '<div class="text-[15.5px] font-bold text-white mb-0.5">' + escapeHtml(b.title) + '</div>' : '') +
+            '<div class="text-[13px] leading-[1.48] text-[#d3cfe6]">' + parseRichText(b.desc) + '</div>' +
+            '</div>'
+        )
+        .join('');
+    }
 
-      const count = slotItems.length;
-      if (count === 0) {
-        state.currentCanvasWidth = 2280;
-        dom.exportCanvas.style.width = '2280px';
-        dom.exportCanvas.innerHTML = `
-          <div class="py-24 text-center text-[#8e8aa6] text-lg">请在顶部至少选择一期式舆防卫战数据</div>
-        `;
-        return;
+    function renderShiyuSheet(seasons) {
+      const activeCount = seasons.filter((s) => s && !s.empty).length;
+      if (activeCount === 0) {
+        return '<div class="py-24 text-center text-[#7c7794] text-lg">请在上方至少选择 1 期式舆防卫战</div>';
       }
 
-      // 3 期固定 2280px；若仅选 1 或 2 期则等比紧凑宽度避免大面积留白
-      const width = count === 3 ? 2280 : count === 2 ? 1530 : 780;
-      state.currentCanvasWidth = width;
-      dom.exportCanvas.style.width = `${width}px`;
+      const colsHtml = [0, 1, 2]
+        .map((colIdx) => {
+          const theme = SHIYU_COL_THEMES[colIdx];
+          const season = seasons[colIdx];
+          if (!season || season.empty) {
+            return (
+              '<div class="flex flex-col">' +
+              '  <div class="text-center text-[36px] font-black mb-3 tracking-wider" style="color:' + theme.titleColor + ';">' + theme.label + '</div>' +
+              '  <div class="flex-1 rounded-2xl p-6 flex items-center justify-center text-[#6b6685] text-sm bg-[#06050a]" style="border:2.5px solid ' + theme.borderColor + ';">未选择期数</div>' +
+              '</div>'
+            );
+          }
 
-      const colsHtml = slotItems
-        .map(({ slotIndex, parsed }) => {
-          const accent = accents[slotIndex] || accents[0];
-          const roomsHtml = parsed.rooms
+          const sharedHtml =
+            season.sharedBuffs && season.sharedBuffs.length > 0
+              ? '<div class="pb-3 mb-3 border-b border-[#221d33]">' + renderShiyuBuffBlock(season.sharedBuffs) + '</div>'
+              : '';
+
+          const roomsHtml = (season.rooms || [])
             .map((room, rIdx) => {
-              const buffsHtml = room.buffs
-                .map(
-                  (b) => `
-                    <div class="mb-1.5">
-                      ${b.title ? `<div class="text-[17px] font-bold text-white mb-0.5">${escapeHtml(b.title)}</div>` : ''}
-                      <div class="text-[14px] leading-[1.46] text-[#d6d3e6]">${parseRichText(b.desc)}</div>
-                    </div>
-                  `
-                )
+              const roomDivider = rIdx > 0 ? 'pt-3.5 mt-3.5 border-t border-[#1e1a2e]' : '';
+              const monstersHtml = (room.monsters || [])
+                .map((m) => renderShiyuMonsterCard(m, season.seasonSeq))
                 .join('');
-
-              const monstersHtml = room.monsters.map(renderShiyuMonsterCard).join('');
-
-              return `
-                <div class="${rIdx < parsed.rooms.length - 1 ? 'pb-5 mb-5 border-b border-[#181629]' : ''}">
-                  ${buffsHtml || `<div class="text-[15px] font-bold text-[#9c97b5] mb-2">${escapeHtml(room.name || `房间 ${rIdx + 1}`)}</div>`}
-                  <div class="grid grid-cols-3 gap-2 mt-2.5">
-                    ${monstersHtml}
-                  </div>
-                </div>
-              `;
+              return (
+                '<div class="' + roomDivider + '">' +
+                (room.buffs && room.buffs.length > 0
+                  ? renderShiyuBuffBlock(room.buffs)
+                  : '<div class="text-[14px] font-bold text-[#c4bfe0] mb-2">' + escapeHtml(room.roomLabel) + '</div>') +
+                '  <div class="grid grid-cols-3 gap-2">' +
+                (monstersHtml || '<div class="col-span-3 text-xs text-[#6f6a87]">无敌人数据</div>') +
+                '  </div>' +
+                '</div>'
+              );
             })
             .join('');
 
-          return `
-            <div class="flex flex-col">
-              <div class="text-center text-[40px] font-black leading-none mb-3.5" style="color:${accent.titleColor};">
-                ${accent.label}
-              </div>
-              <div
-                class="flex-1 rounded-[14px] p-4 bg-[#090812] flex flex-col justify-between"
-                style="border: 2.5px solid ${accent.borderColor};"
-              >
-                ${roomsHtml || '<div class="text-center text-sm text-[#7c7894] py-12">暂无防线敌人数据</div>'}
-              </div>
-            </div>
-          `;
+          return (
+            '<div class="flex flex-col">' +
+            '  <div class="text-center text-[36px] font-black mb-2.5 tracking-wider leading-tight" style="color:' + theme.titleColor + ';">' +
+            theme.label +
+            '  </div>' +
+            '  <div class="flex-1 rounded-2xl p-4 bg-[#050408] flex flex-col justify-between" style="border:2.5px solid ' + theme.borderColor + ';">' +
+            '    <div>' + sharedHtml + roomsHtml + '</div>' +
+            '  </div>' +
+            '</div>'
+          );
         })
         .join('');
 
-      dom.exportCanvas.innerHTML = `
-        <div class="px-5 pt-4 pb-6">
-          <div id="canvas-main-title" class="text-center text-[68px] font-black text-[#ff1a2a] leading-[1.12] tracking-wide mb-4">
-            ${escapeHtml(state.title)}
-          </div>
-          <div class="grid gap-[18px]" style="grid-template-columns: repeat(${count}, 1fr);">
-            ${colsHtml}
-          </div>
-        </div>
-      `;
+      return (
+        '<div class="px-5 pt-4 pb-6 bg-[#000000]">' +
+        '  <div class="text-center mb-2">' +
+        '    <div class="text-[54px] font-black tracking-wide leading-none text-[#ff1a1a]">' +
+        escapeHtml(state.title || generateDefaultTitle(state.version, state.mode)) +
+        '    </div>' +
+        '  </div>' +
+        '  <div class="grid grid-cols-3 gap-4 items-stretch">' + colsHtml + '</div>' +
+        '</div>'
+      );
+    }
+
+    function renderCanvasFromCurrentData() {
+      const cfg = MODE_CONFIG[state.mode];
+      dom.exportCanvas.style.width = cfg.width + 'px';
+
+      if (state.mode === 'shiyu') {
+        dom.exportCanvas.innerHTML = renderShiyuSheet(state.currentRenderedData);
+      } else {
+        dom.exportCanvas.innerHTML = renderBossSheet(
+          state.currentRenderedData,
+          state.mode === 'boss_hard'
+        );
+      }
+
+      requestAnimationFrame(() => updatePreviewScale());
     }
 
     /* ============================================================================
-     * 预览区响应式缩放控制
+     * 10. 响应式缩放引擎（适应窗口 / 100% 原尺寸）
      * ============================================================================ */
 
     function updatePreviewScale() {
-      if (state.isExporting) return;
-      const canvasW = state.currentCanvasWidth || 1920;
-      // 读取实际渲染高度（未缩放前的原生高度）
-      const canvasH = dom.exportCanvas.offsetHeight || 900;
+      const cfg = MODE_CONFIG[state.mode];
+      const nativeW = cfg.width;
+      dom.scaleWrapper.style.transform = 'none';
+      const nativeH = dom.exportCanvas.offsetHeight || 600;
 
-      if (state.zoomMode === 'actual') {
+      if (state.zoomMode === '100') {
+        dom.scaleOuter.style.width = nativeW + 'px';
+        dom.scaleOuter.style.height = nativeH + 'px';
         dom.scaleWrapper.style.transform = 'none';
-        dom.scaleOuter.style.width = `${canvasW}px`;
-        dom.scaleOuter.style.height = `${canvasH}px`;
-        dom.previewViewport.classList.remove('justify-center');
-        dom.previewViewport.classList.add('justify-start');
-        dom.zoomIndicator.textContent = '100%';
-      } else {
-        const availW = Math.max(300, dom.previewViewport.clientWidth - 8);
-        const ratio = Math.min(1, availW / canvasW);
-        dom.scaleWrapper.style.transform = `scale(${ratio})`;
-        dom.scaleOuter.style.width = `${Math.ceil(canvasW * ratio)}px`;
-        dom.scaleOuter.style.height = `${Math.ceil(canvasH * ratio)}px`;
-        dom.previewViewport.classList.add('justify-center');
-        dom.previewViewport.classList.remove('justify-start');
-        dom.zoomIndicator.textContent = `${Math.round(ratio * 100)}%`;
+        return;
       }
 
-      // 同步按钮高亮样式
-      const activeCls = ['bg-[#262242]', 'text-white'];
-      const idleCls = ['text-[#908bb0]', 'hover:text-white'];
-      if (state.zoomMode === 'fit') {
-        dom.btnZoomFit.classList.add(...activeCls);
-        dom.btnZoomFit.classList.remove(...idleCls);
-        dom.btnZoom100.classList.remove(...activeCls);
-        dom.btnZoom100.classList.add(...idleCls);
-      } else {
-        dom.btnZoom100.classList.add(...activeCls);
-        dom.btnZoom100.classList.remove(...idleCls);
-        dom.btnZoomFit.classList.remove(...activeCls);
-        dom.btnZoomFit.classList.add(...idleCls);
-      }
+      const availW = Math.max(320, dom.previewViewport.clientWidth - 8);
+      const scale = Math.min(1, availW / nativeW);
+      dom.scaleWrapper.style.transform = 'scale(' + scale + ')';
+      dom.scaleOuter.style.width = Math.ceil(nativeW * scale) + 'px';
+      dom.scaleOuter.style.height = Math.ceil(nativeH * scale) + 'px';
+    }
+
+    function updateZoomButtonStyles() {
+      const activeCls = 'px-2.5 py-1.5 rounded-md text-xs font-semibold bg-[#241e3a] text-white transition-colors cursor-pointer';
+      const idleCls = 'px-2.5 py-1.5 rounded-md text-xs font-medium text-[#8d89a8] hover:text-white transition-colors cursor-pointer';
+      dom.btnZoomFit.className = state.zoomMode === 'fit' ? activeCls : idleCls;
+      dom.btnZoom100.className = state.zoomMode === '100' ? activeCls : idleCls;
     }
 
     function updateModeTabStyles() {
       dom.modeTabs.forEach((btn) => {
         const active = btn.dataset.mode === state.mode;
-        if (active) {
-          btn.classList.add('bg-[#ff1a2a]', 'text-white', 'shadow-md', 'shadow-[#ff1a2a]/20');
-          btn.classList.remove('text-[#9d98b8]', 'hover:text-white', 'hover:bg-[#19162b]');
-        } else {
-          btn.classList.remove('bg-[#ff1a2a]', 'text-white', 'shadow-md', 'shadow-[#ff1a2a]/20');
-          btn.classList.add('text-[#9d98b8]', 'hover:text-white', 'hover:bg-[#19162b]');
-        }
+        btn.className = active
+          ? 'mode-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold bg-[#ff1a1a] text-white shadow-md shadow-[#ff1a1a]/25 transition-all cursor-pointer'
+          : 'mode-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-[#9a96b5] hover:text-white hover:bg-[#161224] transition-all cursor-pointer';
       });
     }
 
     /* ============================================================================
-     * 数据加载与渲染调度
+     * 11. 高清无污染导出 PNG 与剪贴板复制
      * ============================================================================ */
 
-    async function refreshCanvas() {
-      const token = ++state.renderToken;
-      const kind = MODE_CONFIG[state.mode].kind;
-      const selectedEntries = state.slots
-        .map((id, slotIndex) => ({ id, slotIndex }))
-        .filter((x) => Boolean(x.id));
-
-      setError('');
-
-      if (selectedEntries.length === 0) {
-        setLoading(false);
-        if (state.mode === 'shiyu') renderShiyuCanvas([]);
-        else renderBossCanvas([], state.mode === 'boss_hard');
-        requestAnimationFrame(updatePreviewScale);
-        return;
-      }
-
-      setLoading(true, `正在拉取 ${selectedEntries.length} 期${MODE_CONFIG[state.mode].label}详情...`);
-
-      try {
-        const details = await Promise.all(
-          selectedEntries.map(async (item) => {
-            const data = await loadSeasonDetail(state.version, kind, item.id);
-            return { slotIndex: item.slotIndex, id: item.id, data };
-          })
-        );
-
-        // 若期间切换了版本或选项则丢弃过期渲染
-        if (token !== state.renderToken) return;
-
-        if (state.mode === 'shiyu') {
-          const slotItems = details.map((d) => ({
-            slotIndex: d.slotIndex,
-            parsed: parseShiyuSeason(d.data),
-          }));
-          renderShiyuCanvas(slotItems);
-        } else {
-          const isHard = state.mode === 'boss_hard';
-          const parsedList = details.map((d) => parseBossSeason(d.data, isHard));
-          renderBossCanvas(parsedList, isHard);
-        }
-
-        setLoading(false);
-        // 等待排版与图片初步占位后刷新缩放尺寸
-        requestAnimationFrame(() => {
-          updatePreviewScale();
-          setTimeout(updatePreviewScale, 150);
-        });
-      } catch (err) {
-        if (token !== state.renderToken) return;
-        console.error('加载详情失败:', err);
-        setLoading(false);
-        setError(`拉取副本详情失败（${err.message}），请点击右侧按钮重试。`);
-      }
-    }
-
-    async function loadVersionIndexes(ver) {
-      setError('');
-      setLoading(true, `正在加载版本 ${ver} 的副本目录...`);
-
-      try {
-        const [bossIdx, shiyuIdx] = await Promise.all([
-          fetchVersionedJson(ver, 'boss.json'),
-          fetchVersionedJson(ver, 'shiyu.json'),
-        ]);
-
-        // 式舆仅保留剧变节点 (sort === 1)
-        const filteredShiyu = {};
-        for (const [id, meta] of Object.entries(shiyuIdx || {})) {
-          if (Number(meta?.sort) === 1) {
-            filteredShiyu[id] = meta;
-          }
-        }
-
-        state.indexes.boss = bossIdx || {};
-        state.indexes.shiyu = filteredShiyu;
-
-        // 自动更新默认标题并智能选期
-        state.title = generateDefaultTitle(ver, state.mode);
-        dom.inputTitle.value = state.title;
-
-        populateSlotDropdowns();
-        applyPresetSlots('beta');
-        await refreshCanvas();
-      } catch (err) {
-        console.error('加载目录失败:', err);
-        setLoading(false);
-        setError(`无法获取版本 ${ver} 的目录索引（${err.message}），请重试或切换其他版本。`);
-      }
-    }
-
-    async function initApp() {
-      updateModeTabStyles();
-      setError('');
-      setLoading(true, '正在获取 static.nanoka.cc 版本清单...');
-
-      try {
-        const manifest = await fetchJsonStrict(MANIFEST_URL);
-        state.manifest = manifest;
-        const zzz = manifest?.zzz;
-        if (!zzz || !Array.isArray(zzz.available) || zzz.available.length === 0) {
-          throw new Error('manifest.json 缺少 zzz 版本列表');
-        }
-
-        const latest = zzz.latest;
-        const live = zzz.live;
-        const reversed = [...zzz.available].reverse();
-
-        dom.selectVersion.innerHTML = reversed
-          .map((v) => {
-            const tags = [];
-            if (v === latest) tags.push('最新');
-            if (v === live) tags.push('正式服');
-            const suffix = tags.length > 0 ? ` (${tags.join(' / ')})` : '';
-            return `<option value="${escapeHtml(v)}">${escapeHtml(v + suffix)}</option>`;
-          })
-          .join('');
-
-        state.version = latest || reversed[0];
-        dom.selectVersion.value = state.version;
-
-        await loadVersionIndexes(state.version);
-      } catch (err) {
-        console.error('初始化失败:', err);
-        setLoading(false);
-        setError(`连接 static.nanoka.cc 失败（${err.message}），请确认网络畅通后点击重试。`);
-      }
-    }
-
-    /* ============================================================================
-     * 导出高清 PNG 与复制到剪贴板（含图片 DataURL 预内联防跨域污染）
-     * ============================================================================ */
-
-    async function fetchUrlAsDataUrl(url) {
-      if (state.imageDataUrlCache.has(url)) {
-        return state.imageDataUrlCache.get(url);
-      }
-      const res = await fetch(url, { mode: 'cors' });
-      if (!res.ok) throw new Error(`Image HTTP ${res.status}`);
-      const blob = await res.blob();
-      const dataUrl = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(blob);
-      });
-      state.imageDataUrlCache.set(url, dataUrl);
-      return dataUrl;
-    }
-
-    /**
-     * 导出前将画布内所有可见外部 <img> 转为内存缓存的 Data URL，确保 100% 完整导出
-     */
-    async function inlineCanvasImages() {
-      const imgs = Array.from(dom.exportCanvas.querySelectorAll('img')).filter(
-        (img) => img.style.display !== 'none'
-      );
-
+    async function inlineCanvasImagesBeforeExport() {
+      const imgs = Array.from(dom.exportCanvas.querySelectorAll('img'));
       await Promise.all(
         imgs.map(async (img) => {
-          const currentSrc = img.getAttribute('src') || '';
+          const currentSrc = img.currentSrc || img.getAttribute('src') || '';
           if (!currentSrc || currentSrc.startsWith('data:')) return;
-
-          const fallbackUrl = img.getAttribute('data-fallback') || '';
-          const candidates = [currentSrc];
-          if (fallbackUrl && fallbackUrl !== currentSrc) candidates.push(fallbackUrl);
-
-          for (const url of candidates) {
-            try {
-              const dataUrl = await fetchUrlAsDataUrl(url);
-              img.removeAttribute('crossorigin');
-              img.src = dataUrl;
-              if (typeof img.decode === 'function') {
-                await img.decode().catch(() => {});
-              }
-              return;
-            } catch {
-              // 尝试下一个兜底 URL
+          const dataUrl = await fetchImageAsDataUrl(currentSrc);
+          if (dataUrl) {
+            img.src = dataUrl;
+          } else {
+            const fb = img.dataset.fallback;
+            if (fb) {
+              const fbData = await fetchImageAsDataUrl(fb);
+              if (fbData) img.src = fbData;
             }
           }
-          // 所有候选取图均失败则隐藏，防止 html-to-image 报错
-          img.style.display = 'none';
         })
       );
     }
 
-    /**
-     * 临时还原画布至 100% 原生尺寸，以 pixelRatio: 2 生成 PNG Blob
-     */
-    async function captureHighResBlob(overlayMsg) {
-      if (typeof window.htmlToImage === 'undefined') {
-        throw new Error('html-to-image 渲染库未能加载，请刷新页面重试');
+    async function captureExportBlob() {
+      if (!window.htmlToImage || typeof window.htmlToImage.toBlob !== 'function') {
+        throw new Error('图像导出库 html-to-image 尚未加载完成，请检查网络连接后刷新重试。');
       }
 
-      state.isExporting = true;
-      dom.btnCopy.disabled = true;
-      dom.btnDownload.disabled = true;
-      dom.exportOverlayText.textContent = overlayMsg;
-      dom.exportOverlay.classList.remove('hidden');
+      // 等待后台往期对比扫描彻底结束，避免导出时出现“检索中...”
+      if (state.currentScanPromise) {
+        await state.currentScanPromise;
+      }
 
-      // 记录并临时清除缩放，确保导出无任何 transform 裁剪或模糊
+      await inlineCanvasImagesBeforeExport();
+      if (document.fonts && document.fonts.ready) {
+        await document.fonts.ready;
+      }
+
+      const cfg = MODE_CONFIG[state.mode];
+      const prevZoom = state.zoomMode;
       const prevTransform = dom.scaleWrapper.style.transform;
-      const prevOuterW = dom.scaleOuter.style.width;
-      const prevOuterH = dom.scaleOuter.style.height;
+
+      // 临时还原 100% 原生画布尺寸再截图，防止 CSS 缩放产生模糊或裁切
+      dom.scaleWrapper.style.transform = 'none';
+      const width = cfg.width;
+      const height = dom.exportCanvas.offsetHeight;
+      dom.scaleOuter.style.width = width + 'px';
+      dom.scaleOuter.style.height = height + 'px';
 
       try {
-        await inlineCanvasImages();
-
-        dom.scaleWrapper.style.transform = 'none';
-        dom.scaleOuter.style.width = `${state.currentCanvasWidth}px`;
-        dom.scaleOuter.style.height = 'auto';
-
-        // 等待两帧让浏览器完成无缩放布局重排
-        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-
-        const width = dom.exportCanvas.offsetWidth;
-        const height = dom.exportCanvas.offsetHeight;
-
         const blob = await window.htmlToImage.toBlob(dom.exportCanvas, {
-          pixelRatio: 2,
-          backgroundColor: '#07060d',
+          pixelRatio: cfg.pixelRatio,
+          backgroundColor: '#000000',
           width,
           height,
           cacheBust: false,
           style: {
             transform: 'none',
             margin: '0',
-            border: 'none',
           },
         });
-
-        if (!blob) {
-          throw new Error('生成的图片数据为空');
-        }
+        if (!blob) throw new Error('渲染 PNG 失败，请重试。');
         return blob;
       } finally {
+        state.zoomMode = prevZoom;
         dom.scaleWrapper.style.transform = prevTransform;
-        dom.scaleOuter.style.width = prevOuterW;
-        dom.scaleOuter.style.height = prevOuterH;
-        dom.exportOverlay.classList.add('hidden');
-        state.isExporting = false;
-        dom.btnCopy.disabled = state.isLoading;
-        dom.btnDownload.disabled = state.isLoading;
-        requestAnimationFrame(updatePreviewScale);
+        updatePreviewScale();
+      }
+    }
+
+    function setExportButtonsBusy(busy, label) {
+      dom.btnDownloadPng.disabled = busy;
+      dom.btnCopyImg.disabled = busy;
+      if (busy) {
+        dom.btnDownloadPng.innerHTML = '<span>' + escapeHtml(label || '渲染中...') + '</span>';
+      } else {
+        dom.btnDownloadPng.innerHTML = '<span>下载高清 PNG</span>';
       }
     }
 
     async function handleDownloadPng() {
-      if (state.isLoading || state.isExporting) return;
+      setExportButtonsBusy(true, '正在生成 2x PNG...');
       try {
-        const blob = await captureHighResBlob('正在内联高清头像并导出 2x PNG...');
+        const blob = await captureExportBlob();
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        const safeName = (state.title || MODE_CONFIG[state.mode].titleWord).replace(/[\\/:*?"<>|]/g, '_');
+        const safeName = (state.title || generateDefaultTitle(state.version, state.mode))
+          .replace(/[\\/:*?"<>|\s]+/g, '_')
+          .slice(0, 60);
         a.href = url;
-        a.download = `${safeName}.png`;
+        a.download = safeName + '.png';
         document.body.appendChild(a);
         a.click();
         a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-        showToast(`已成功下载高清长图：${safeName}.png`, 'success');
+        setTimeout(() => URL.revokeObjectURL(url), 3000);
+        showToast('高清 PNG 已开始下载', 'success');
       } catch (err) {
-        console.error('导出 PNG 失败:', err);
-        showToast(`导出失败：${err.message}`, 'error');
+        showToast('导出失败：' + (err?.message || err), 'error');
+      } finally {
+        setExportButtonsBusy(false);
       }
     }
 
     async function handleCopyImage() {
-      if (state.isLoading || state.isExporting) return;
+      setExportButtonsBusy(true, '正在复制...');
       try {
-        const blob = await captureHighResBlob('正在生成高清图片并写入剪贴板...');
         if (!navigator.clipboard || typeof window.ClipboardItem === 'undefined') {
-          throw new Error('当前浏览器环境不支持写入图片到剪贴板，请使用“下载高清 PNG”');
+          showToast('当前环境不支持剪贴板写图（本地 file:// 请使用“下载高清 PNG”）', 'warn');
+          return;
         }
-        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-        showToast('高清一图流已复制到剪贴板，可直接粘贴发送！', 'success');
+        const blob = await captureExportBlob();
+        await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
+        showToast('高清图片已复制到剪贴板，可直接 Ctrl+V 粘贴', 'success');
       } catch (err) {
-        console.error('复制图片失败:', err);
-        showToast(`复制失败（${err.message}），建议点击“下载高清 PNG”`, 'error');
+        showToast('复制失败（非 HTTPS 页面可能受浏览器限制，请改用下载）：' + (err?.message || ''), 'warn');
+      } finally {
+        setExportButtonsBusy(false);
       }
     }
 
     /* ============================================================================
-     * 交互事件绑定
+     * 12. 核心业务流程编排（初始化、切换版本、切换模式、刷新画布）
      * ============================================================================ */
 
-    // 模式切换 Tab
+    async function refreshCanvas() {
+      hideError();
+      const mode = state.mode;
+      const version = state.version;
+      const kind = MODE_CONFIG[mode].kind;
+      const idxMap = state.indexMaps[kind];
+
+      setLoading(true, '正在拉取所选期数详情...');
+      try {
+        const models = await Promise.all(
+          state.slots.map(async (sid) => {
+            if (!sid) return { empty: true };
+            const meta = idxMap.get(sid) || { id: sid };
+            const detail = await fetchSeasonDetail(version, kind, sid);
+            return mode === 'shiyu'
+              ? extractShiyuSeasonModel(detail, meta)
+              : extractBossSeasonModel(detail, mode, meta);
+          })
+        );
+
+        state.currentRenderedData = models;
+        renderCanvasFromCurrentData();
+        setLoading(false);
+
+        // 启动后台并发往期对比扫描
+        state.currentScanPromise = runHistoricalComparisonScan(models, version, mode);
+      } catch (err) {
+        setLoading(false);
+        showError('加载副本详情失败：' + (err?.message || err));
+      }
+    }
+
+    async function loadVersionIndexes(version) {
+      hideError();
+      setLoading(true, '正在加载版本 ' + version.split('+')[0] + ' 的全历史副本目录...');
+      try {
+        const [bossRaw, shiyuRaw] = await Promise.all([
+          fetchVersionJson(version, 'boss.json'),
+          fetchVersionJson(version, 'shiyu.json'),
+        ]);
+
+        const bossList = buildSeasonEntries(bossRaw, 'boss');
+        const shiyuList = buildSeasonEntries(shiyuRaw, 'shiyu');
+
+        state.indexes.boss = bossList;
+        state.indexes.shiyu = shiyuList;
+        state.indexMaps.boss = new Map(bossList.map((item) => [item.id, item]));
+        state.indexMaps.shiyu = new Map(shiyuList.map((item) => [item.id, item]));
+
+        if (!state.titleManual) {
+          state.title = generateDefaultTitle(version, state.mode);
+          dom.inputTitle.value = state.title;
+        }
+
+        populateSlotSelects();
+        applyPreset('latest');
+        await refreshCanvas();
+      } catch (err) {
+        setLoading(false);
+        showError('加载版本目录失败：' + (err?.message || err));
+      }
+    }
+
+    async function initApp() {
+      hideError();
+      updateModeTabStyles();
+      updateZoomButtonStyles();
+      setLoading(true, '正在连接 static.nanoka.cc 获取最新版本清单...');
+
+      try {
+        const manifest = await fetchJsonStrict(STATIC_HOST + '/manifest.json');
+        state.manifest = manifest;
+        const versions = deduplicateVersions(manifest?.zzz);
+
+        if (versions.length === 0) {
+          throw new Error('manifest.json 中未解析到有效的绝区零版本列表');
+        }
+
+        state.versions = versions;
+        state.version = versions[0].raw;
+
+        dom.selectVersion.innerHTML = versions
+          .map(
+            (v) =>
+              '<option value="' + escapeHtml(v.raw) + '">' + escapeHtml(v.label) + '</option>'
+          )
+          .join('');
+        dom.selectVersion.value = state.version;
+
+        // 后台非阻塞探测官方属性 WebP 图标
+        probeOfficialElementIcons();
+
+        await loadVersionIndexes(state.version);
+      } catch (err) {
+        setLoading(false);
+        showError('无法连接 static.nanoka.cc：' + (err?.message || err));
+      }
+    }
+
+    /* ============================================================================
+     * 13. 交互事件绑定
+     * ============================================================================ */
+
     dom.modeTabs.forEach((btn) => {
       btn.addEventListener('click', async () => {
         const nextMode = btn.dataset.mode;
         if (!nextMode || nextMode === state.mode) return;
-        const prevKind = MODE_CONFIG[state.mode].kind;
-        const nextKind = MODE_CONFIG[nextMode].kind;
 
         state.mode = nextMode;
         updateModeTabStyles();
 
-        // 自动更新顶部大标题
-        state.title = generateDefaultTitle(state.version, state.mode);
-        dom.inputTitle.value = state.title;
+        if (!state.titleManual) {
+          state.title = generateDefaultTitle(state.version, state.mode);
+          dom.inputTitle.value = state.title;
+        }
 
-        // 在危局与式舆之间切换时重新填充期数下拉框并智能选期；普通<->绝境切换则保留当前所选 3 期
-        if (prevKind !== nextKind) {
-          populateSlotDropdowns();
-          applyPresetSlots('beta');
+        populateSlotSelects();
+        const validSet = new Set(getFilteredSeasonList().map((i) => i.id));
+        const hasValid = state.slots.some((id) => id && validSet.has(id));
+        if (!hasValid) {
+          applyPreset('latest');
+        } else {
+          state.slots = state.slots.map((id) => (validSet.has(id) ? id : ''));
+          dom.slotSelects.forEach((sel, idx) => {
+            sel.value = state.slots[idx];
+          });
         }
         await refreshCanvas();
       });
     });
 
-    // 数据源版本切换
-    dom.selectVersion.addEventListener('change', async (e) => {
-      const nextVer = e.target.value;
+    dom.selectVersion.addEventListener('change', async () => {
+      const nextVer = dom.selectVersion.value;
       if (!nextVer || nextVer === state.version) return;
       state.version = nextVer;
       await loadVersionIndexes(nextVer);
     });
 
-    // 3 个期数下拉框切换
+    dom.inputTitle.addEventListener('input', () => {
+      state.title = dom.inputTitle.value;
+      state.titleManual = state.title.trim().length > 0;
+      if (state.currentRenderedData.length > 0) {
+        renderCanvasFromCurrentData();
+      }
+    });
+
+    dom.btnResetTitle.addEventListener('click', () => {
+      state.titleManual = false;
+      state.title = generateDefaultTitle(state.version, state.mode);
+      dom.inputTitle.value = state.title;
+      if (state.currentRenderedData.length > 0) {
+        renderCanvasFromCurrentData();
+      }
+    });
+
     dom.slotSelects.forEach((sel, idx) => {
-      sel.addEventListener('change', async (e) => {
-        state.slots[idx] = e.target.value;
+      sel.addEventListener('change', async () => {
+        state.slots[idx] = sel.value;
         await refreshCanvas();
       });
     });
 
-    // 智能一键选期按钮
-    dom.btnPresetBeta.addEventListener('click', async () => {
-      applyPresetSlots('beta');
+    dom.btnPresetLatest.addEventListener('click', async () => {
+      applyPreset('latest');
       await refreshCanvas();
-      showToast('已自动填充最新测试服 3 期', 'info');
+      showToast('已自动选中最新 3 期', 'info');
     });
 
     dom.btnPresetLive.addEventListener('click', async () => {
-      applyPresetSlots('live');
+      applyPreset('live');
       await refreshCanvas();
-      showToast('已自动填充正式服最近 3 期', 'info');
+      showToast('已自动选中正式服最新 3 期', 'info');
     });
 
-    dom.btnPresetLatest.addEventListener('click', async () => {
-      applyPresetSlots('latest');
+    dom.btnShiftPrev.addEventListener('click', async () => {
+      shiftSeasonWindow('prev');
       await refreshCanvas();
-      showToast('已自动填充最新 3 个赛季 ID', 'info');
     });
 
-    // 大标题实时编辑（不重新请求接口）
-    dom.inputTitle.addEventListener('input', (e) => {
-      state.title = e.target.value;
-      const titleEl = document.getElementById('canvas-main-title');
-      if (titleEl) {
-        titleEl.textContent = state.title;
-      }
+    dom.btnShiftNext.addEventListener('click', async () => {
+      shiftSeasonWindow('next');
+      await refreshCanvas();
     });
 
-    // 缩放切换
     dom.btnZoomFit.addEventListener('click', () => {
       state.zoomMode = 'fit';
-      updatePreviewScale();
-    });
-    dom.btnZoom100.addEventListener('click', () => {
-      state.zoomMode = 'actual';
+      updateZoomButtonStyles();
       updatePreviewScale();
     });
 
-    // 窗口大小变化时同步适应缩放
-    window.addEventListener('resize', () => {
-      if (state.zoomMode === 'fit') {
-        updatePreviewScale();
+    dom.btnZoom100.addEventListener('click', () => {
+      state.zoomMode = '100';
+      updateZoomButtonStyles();
+      updatePreviewScale();
+    });
+
+    dom.btnDownloadPng.addEventListener('click', handleDownloadPng);
+    dom.btnCopyImg.addEventListener('click', handleCopyImage);
+
+    dom.btnRetry.addEventListener('click', () => {
+      if (!state.manifest) {
+        initApp();
+      } else {
+        loadVersionIndexes(state.version);
       }
     });
 
-    // 导出与重试按钮
-    dom.btnDownload.addEventListener('click', handleDownloadPng);
-    dom.btnCopy.addEventListener('click', handleCopyImage);
-    dom.btnRetry.addEventListener('click', () => {
-      if (!state.manifest) initApp();
-      else loadVersionIndexes(state.version);
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(updatePreviewScale, 80);
     });
 
-    // 启动应用
-    window.addEventListener('DOMContentLoaded', () => {
-      initApp();
-    });
+    window.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
 </html>
