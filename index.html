@@ -31,8 +31,8 @@
 
   <!-- html-to-image for HD PNG export and clipboard copy (with unpkg fallback) -->
   <script
-    src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.min.js"
-    onerror="this.onerror=null;this.src='https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.min.js';"
+    src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js"
+    onerror="this.onerror=null;this.src='https://unpkg.com/html-to-image@1.11.11/dist/html-to-image.js';"
   ></script>
 
   <style>
@@ -110,7 +110,7 @@
       }
     }
 
-    /* Keep #export-canvas mounted offscreen when in Adaptive Reading View so export always works */
+    /* Keep #sheet-canvas mounted offscreen when in Adaptive Reading View so export always works */
     .sheet-offscreen {
       position: fixed !important;
       left: -20000px !important;
@@ -375,7 +375,7 @@
   <!-- Bilibili Creator Promo Banner (Outside Exported Sheet Canvas) -->
   <div class="w-full px-3 sm:px-5 pt-3.5 pb-1">
     <a
-      href="https://space.bilibili.com/511740391"
+      href="https://space.bilibili.com/511740391?"
       target="_blank"
       rel="noopener noreferrer"
       class="bili-promo-banner"
@@ -459,8 +459,8 @@
     <div id="preview-viewport" class="w-full overflow-x-auto flex justify-center">
       <div id="scale-outer" class="relative shrink-0">
         <div id="scale-wrapper" class="origin-top-left">
-          <!-- Exportable Infographic Canvas (Pure Black #000000) -->
-          <div id="export-canvas" class="bg-[#000000] text-white overflow-hidden shadow-2xl border border-[#1f1a30]">
+          <!-- Exportable Infographic Canvas (Pure Black #000000, zero external CSS url()) -->
+          <div id="sheet-canvas" class="bg-[#000000] text-white overflow-hidden shadow-2xl border border-[#1f1a30]">
             <!-- Dynamically rendered sheet -->
           </div>
         </div>
@@ -480,6 +480,7 @@
 
     const STATIC_HOST = 'https://static.nanoka.cc';
     const ASSET_BASE = 'https://static.nanoka.cc/assets/zzz';
+    const TRANSPARENT_PIXEL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
 
     const MODE_CONFIG = {
       boss_normal: { label: '普通危局', titleWord: '危局', kind: 'boss', width: 1920, pixelRatio: 2 },
@@ -684,7 +685,7 @@
 
       detailCache: new Map(), // `${dataSourceVer}:${kind}:${id}` -> JSON
       detailPromiseCache: new Map(),
-      imageDataUrlCache: new Map(), // url -> dataURL | ''
+      imageDataUrlCache: new Map(), // url -> dataURL | '' ('' marks known 404/failed)
       remoteElementIcons: {}, // elementKey -> dataURL
 
       historyMap: new Map(), // `${dataSourceVer}:${mode}:${seasonSeq}:${monsterKey}` -> prevRec | null
@@ -735,7 +736,7 @@
       previewViewport: document.getElementById('preview-viewport'),
       scaleOuter: document.getElementById('scale-outer'),
       scaleWrapper: document.getElementById('scale-wrapper'),
-      exportCanvas: document.getElementById('export-canvas'),
+      sheetCanvas: document.getElementById('sheet-canvas'),
       toastContainer: document.getElementById('toast-container'),
     };
 
@@ -761,7 +762,7 @@
       if (typeof err === 'string') return err;
       if (err.message) return err.message;
       if (typeof Event !== 'undefined' && err instanceof Event) {
-        return '图像或资源加载中断 (' + (err.type || 'Event') + ')，建议刷新后重试';
+        return '画布序列化异常 (' + (err.type || 'Event') + ')，建议刷新后重试';
       }
       try {
         return JSON.stringify(err);
@@ -785,7 +786,7 @@
         el.style.opacity = '0';
         el.style.transform = 'translateY(8px)';
         setTimeout(() => el.remove(), 300);
-      }, 3400);
+      }, 3600);
     }
 
     function showError(msg) {
@@ -833,13 +834,14 @@
      */
     function getMonsterMonogram(name) {
       const cleaned = String(name || '')
-        .replace(/[「」『』【】·•・\s\-—:：()（）?？]/g, '')
+        .replace(/[「」『』【】·•・\s\-—:：()（）?？,.，。!！]/g, '')
         .trim();
       return cleaned.slice(0, 2) || 'ZZ';
     }
 
     /**
-     * Build ordered smart fallback URL chain for Boss / Monster avatars
+     * Build ordered smart fallback URL chain for Boss / Monster avatars:
+     * image filename -> monster_icon filename -> stripped _EX/_HC base name
      */
     function buildAvatarCandidates(imagePath, iconPath) {
       const urls = [];
@@ -874,27 +876,89 @@
     }
 
     /**
-     * Global image onerror handler stepping through fallback candidates, then showing dark monogram badge
+     * Reveal sibling monogram fallback badge cleanly and remove failed <img> from DOM
+     * so html-to-image never attempts to clone/fetch a broken 404 image.
      */
-    window.handleAvatarError = function handleAvatarError(imgEl) {
-      try {
-        const list = JSON.parse(imgEl.dataset.candidates || '[]');
-        const nextIdx = (parseInt(imgEl.dataset.idx || '0', 10) || 0) + 1;
-        if (nextIdx < list.length) {
-          imgEl.dataset.idx = String(nextIdx);
-          imgEl.src = list[nextIdx];
-          return;
-        }
-      } catch (_) {
-        // Fallback to monogram below
-      }
-      imgEl.onerror = null;
-      imgEl.classList.add('hidden');
-      const fallbackEl = imgEl.nextElementSibling;
+    function switchAvatarImgToFallback(imgEl) {
+      if (!imgEl) return;
+      const parent = imgEl.parentElement;
+      const fallbackEl = parent ? parent.querySelector('[data-avatar-fallback]') : imgEl.nextElementSibling;
       if (fallbackEl) {
         fallbackEl.classList.remove('hidden');
         fallbackEl.classList.add('flex');
+        fallbackEl.dataset.fallbackActive = '1';
       }
+      imgEl.onerror = null;
+      imgEl.dataset.imgFailed = '1';
+      imgEl.dataset.skipExport = '1';
+      imgEl.removeAttribute('src');
+      imgEl.remove();
+    }
+
+    /**
+     * Replace a failed remote element icon <img> directly with its inline SVG icon
+     */
+    function switchElementImgToSvg(imgEl) {
+      if (!imgEl) return;
+      const elKey = imgEl.dataset.elementKey || '';
+      const size = parseInt(imgEl.dataset.iconSize || '18', 10) || 18;
+      const meta = ELEMENT_META[elKey];
+      imgEl.onerror = null;
+      imgEl.dataset.imgFailed = '1';
+      imgEl.dataset.skipExport = '1';
+      imgEl.removeAttribute('src');
+      if (meta && imgEl.parentNode) {
+        const wrapper = document.createElement('span');
+        wrapper.innerHTML = meta.svg(size);
+        const svgNode = wrapper.firstElementChild;
+        if (svgNode) {
+          imgEl.parentNode.replaceChild(svgNode, imgEl);
+          return;
+        }
+      }
+      imgEl.remove();
+    }
+
+    /**
+     * Global avatar image onerror handler stepping through fallback candidates,
+     * then cleanly removing the broken <img> and showing the dark monogram badge.
+     */
+    window.handleAvatarError = function handleAvatarError(imgEl) {
+      try {
+        const failedUrl = imgEl.getAttribute('src') || '';
+        if (failedUrl && /^https?:\/\//i.test(failedUrl)) {
+          state.imageDataUrlCache.set(failedUrl, '');
+        }
+        const list = JSON.parse(imgEl.dataset.candidates || '[]');
+        let nextIdx = (parseInt(imgEl.dataset.idx || '0', 10) || 0) + 1;
+        while (nextIdx < list.length && state.imageDataUrlCache.get(list[nextIdx]) === '') {
+          nextIdx++;
+        }
+        if (nextIdx < list.length) {
+          imgEl.dataset.idx = String(nextIdx);
+          const cachedData = state.imageDataUrlCache.get(list[nextIdx]);
+          if (cachedData) {
+            imgEl.removeAttribute('crossorigin');
+            imgEl.src = cachedData;
+          } else {
+            imgEl.setAttribute('crossorigin', 'anonymous');
+            imgEl.src = list[nextIdx];
+          }
+          return;
+        }
+      } catch (_) {
+        // Exhausted or parse error -> remove image & show fallback badge
+      }
+      switchAvatarImgToFallback(imgEl);
+    };
+
+    /**
+     * Global remote element icon onerror handler: removes broken <img> and injects inline SVG.
+     */
+    window.handleElementIconError = function handleElementIconError(imgEl) {
+      const elKey = imgEl.dataset.elementKey || '';
+      if (elKey) state.remoteElementIcons[elKey] = '';
+      switchElementImgToSvg(imgEl);
     };
 
     /**
@@ -1017,7 +1081,7 @@
     }
 
     /* ============================================================================
-     * 5. Network Layer (CORS JSON + Caching + Official Element Icon Auto-Probe)
+     * 5. Network Layer (CORS JSON + Caching + Timeout-Safe Image Inlining)
      * ============================================================================ */
 
     async function fetchJsonStrict(url) {
@@ -1069,14 +1133,22 @@
       return await promise;
     }
 
-    async function fetchImageAsDataUrl(url) {
+    async function fetchImageAsDataUrl(url, timeoutMs = 6000) {
       if (!url) return '';
       if (url.startsWith('data:')) return url;
       if (state.imageDataUrlCache.has(url)) {
         return state.imageDataUrlCache.get(url);
       }
+
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+
       try {
-        const resp = await fetch(url, { mode: 'cors' });
+        const resp = await fetch(url, {
+          mode: 'cors',
+          cache: 'force-cache',
+          signal: controller ? controller.signal : undefined,
+        });
         if (!resp.ok) {
           state.imageDataUrlCache.set(url, '');
           return '';
@@ -1098,6 +1170,8 @@
       } catch (_) {
         state.imageDataUrlCache.set(url, '');
         return '';
+      } finally {
+        if (timer) clearTimeout(timer);
       }
     }
 
@@ -1107,7 +1181,7 @@
         ELEMENT_ORDER.map(async (elKey) => {
           const meta = ELEMENT_META[elKey];
           for (const fname of meta.candidates) {
-            const dataUrl = await fetchImageAsDataUrl(ASSET_BASE + '/' + fname);
+            const dataUrl = await fetchImageAsDataUrl(ASSET_BASE + '/' + fname, 4500);
             if (dataUrl) {
               state.remoteElementIcons[elKey] = dataUrl;
               updated = true;
@@ -1908,9 +1982,11 @@
       const meta = ELEMENT_META[elKey];
       if (!meta) return '';
       const remoteDataUrl = state.remoteElementIcons[elKey];
-      if (remoteDataUrl) {
+      if (remoteDataUrl && remoteDataUrl.startsWith('data:')) {
         return (
           '<img src="' + remoteDataUrl + '" alt="' + escapeHtml(meta.name) + '" width="' + size + '" height="' + size + '" ' +
+          'data-element-key="' + escapeHtml(elKey) + '" data-icon-size="' + size + '" ' +
+          'onerror="window.handleElementIconError(this)" ' +
           'class="inline-block shrink-0 object-contain" style="width:' + size + 'px;height:' + size + 'px;" />'
         );
       }
@@ -1933,31 +2009,38 @@
         .join('');
     }
 
+    /**
+     * Render Boss/Monster portrait with proactive filtering of known-404 URLs
+     * so missing beta avatars immediately render as clean monogram badges without broken <img> tags.
+     */
     function renderMonsterPortrait(candidates, altName, sizeClass, monogramSizeClass) {
       const monogram = escapeHtml(getMonsterMonogram(altName));
       const safeAlt = escapeHtml(altName || 'Monster');
 
-      if (!candidates || candidates.length === 0) {
+      const viableCandidates = (candidates || []).filter((url) => state.imageDataUrlCache.get(url) !== '');
+
+      if (viableCandidates.length === 0) {
         return (
           '<div class="' + sizeClass + ' shrink-0 rounded-xl overflow-hidden bg-gradient-to-br from-[#1d1730] to-[#0f0d18] border border-[#31294a] flex items-center justify-center">' +
+          '<div data-avatar-fallback="1" data-fallback-active="1" class="w-full h-full flex items-center justify-center">' +
           '<span class="' + monogramSizeClass + ' font-black tracking-wider text-[#b9aedf]">' + monogram + '</span>' +
+          '</div>' +
           '</div>'
         );
       }
 
-      // If first candidate is already cached as Data URL, render it directly without CORS fetch delay
-      const cachedFirst = state.imageDataUrlCache.get(candidates[0]);
-      const initialSrc = cachedFirst || candidates[0];
+      const cachedFirst = state.imageDataUrlCache.get(viableCandidates[0]);
+      const initialSrc = cachedFirst || viableCandidates[0];
       const crossAttr = cachedFirst ? '' : 'crossorigin="anonymous" ';
-      const candAttr = escapeHtml(JSON.stringify(candidates));
+      const candAttr = escapeHtml(JSON.stringify(viableCandidates));
 
       return (
         '<div class="' + sizeClass + ' shrink-0 rounded-xl overflow-hidden bg-[#131020] border border-[#2c2640] flex items-center justify-center relative">' +
         '<img ' + crossAttr + 'src="' + escapeHtml(initialSrc) + '" alt="' + safeAlt + '" ' +
-        'data-candidates="' + candAttr + '" data-idx="0" ' +
+        'data-avatar-img="1" data-candidates="' + candAttr + '" data-idx="0" ' +
         'onerror="window.handleAvatarError(this)" ' +
         'class="w-full h-full object-cover" />' +
-        '<div class="hidden w-full h-full bg-gradient-to-br from-[#1d1730] to-[#0f0d18] items-center justify-center">' +
+        '<div data-avatar-fallback="1" data-fallback-active="0" class="hidden w-full h-full bg-gradient-to-br from-[#1d1730] to-[#0f0d18] items-center justify-center">' +
         '<span class="' + monogramSizeClass + ' font-black tracking-wider text-[#b9aedf]">' + monogram + '</span>' +
         '</div>' +
         '</div>'
@@ -2069,12 +2152,12 @@
           '      </div>' +
           '    </div>' +
           '    <div class="bg-[#0a0811] border border-[#262236] rounded-[16px] overflow-hidden">' +
-          '      <div class="grid grid-cols-[22%_28%_50%] items-center px-6 py-3.5 border-b border-[#262236] text-[20px] text-[#afa9c9]">' +
+          '      <div class="grid grid-cols-[22%_30%_48%] items-center px-6 py-3.5 border-b border-[#262236] text-[20px] text-[#afa9c9]">' +
           '        <div>#</div>' +
           '        <div class="text-right tabular-nums whitespace-nowrap">Lv.' + m.maxLv + '</div>' +
           '        <div class="text-right tabular-nums whitespace-nowrap">1~' + m.maxLv + '</div>' +
           '      </div>' +
-          '      <div class="grid grid-cols-[22%_28%_50%] items-center px-6 py-3 border-b border-[#1f1b2e] bg-[#07050c]">' +
+          '      <div class="grid grid-cols-[22%_30%_48%] items-center px-6 py-3 border-b border-[#1f1b2e] bg-[#07050c]">' +
           '        <div class="leading-tight">' +
           '          <div class="text-[18px] font-medium text-[#9ca3af] whitespace-nowrap">上期生命值</div>' +
           '          <div class="text-[12px] text-[#6b7280] mt-0.5 tabular-nums whitespace-nowrap">' + escapeHtml(prevSourceBadge) + '</div>' +
@@ -2082,17 +2165,17 @@
           '        <div class="text-right text-[21px] font-medium text-[#9ca3af] tabular-nums whitespace-nowrap">' + prevLvCell + '</div>' +
           '        <div class="text-right text-[21px] font-medium text-[#9ca3af] tabular-nums whitespace-nowrap">' + prevTotalCell + '</div>' +
           '      </div>' +
-          '      <div class="grid grid-cols-[22%_28%_50%] items-center px-6 py-3.5 border-b border-[#262236]">' +
+          '      <div class="grid grid-cols-[22%_30%_48%] items-center px-6 py-3.5 border-b border-[#262236]">' +
           '        <div class="text-[24px] font-medium text-[#ebe8f8] whitespace-nowrap">生命值</div>' +
           '        <div class="text-right text-[25px] font-semibold text-white tabular-nums whitespace-nowrap">' + fmtInt(m.lvHp) + '</div>' +
           '        <div class="text-right text-[25px] font-semibold text-white tabular-nums whitespace-nowrap">' + fmtInt(m.totalHp) + hpDiffHtml + '</div>' +
           '      </div>' +
-          '      <div class="grid grid-cols-[22%_28%_50%] items-center px-6 py-3.5 border-b border-[#262236]">' +
+          '      <div class="grid grid-cols-[22%_30%_48%] items-center px-6 py-3.5 border-b border-[#262236]">' +
           '        <div class="text-[24px] font-medium text-[#ebe8f8] whitespace-nowrap">攻击力</div>' +
           '        <div class="text-right text-[25px] font-medium text-white tabular-nums whitespace-nowrap">' + fmtInt(m.atk) + '</div>' +
           '        <div class="text-right text-[25px] font-medium text-white tabular-nums whitespace-nowrap">' + fmtInt(m.atk) + '</div>' +
           '      </div>' +
-          '      <div class="grid grid-cols-[22%_28%_50%] items-center px-6 py-3.5">' +
+          '      <div class="grid grid-cols-[22%_30%_48%] items-center px-6 py-3.5">' +
           '        <div class="text-[24px] font-medium text-[#ebe8f8] whitespace-nowrap">积分</div>' +
           '        <div class="text-right text-[25px] font-medium text-white tabular-nums whitespace-nowrap">' + fmtInt(m.lvPoints) + '</div>' +
           '        <div class="text-right text-[25px] font-medium text-white tabular-nums whitespace-nowrap">' + fmtInt(m.totalPoints) + '</div>' +
@@ -2134,12 +2217,12 @@
         '      </div>' +
         '    </div>' +
         '    <div class="bg-[#0a0811] border border-[#262236] rounded-[14px] overflow-hidden">' +
-        '      <div class="grid grid-cols-[22%_28%_50%] items-center px-3.5 py-2.5 border-b border-[#262236] text-[15px] text-[#afa9c9]">' +
+        '      <div class="grid grid-cols-[22%_30%_48%] items-center px-3.5 py-2.5 border-b border-[#262236] text-[15px] text-[#afa9c9]">' +
         '        <div>#</div>' +
         '        <div class="text-right tabular-nums whitespace-nowrap">Lv.' + m.maxLv + '</div>' +
         '        <div class="text-right tabular-nums whitespace-nowrap">1~' + m.maxLv + '</div>' +
         '      </div>' +
-        '      <div class="grid grid-cols-[22%_28%_50%] items-center px-3.5 py-2 border-b border-[#1f1b2e] bg-[#07050c]">' +
+        '      <div class="grid grid-cols-[22%_30%_48%] items-center px-3.5 py-2 border-b border-[#1f1b2e] bg-[#07050c]">' +
         '        <div class="leading-tight min-w-0">' +
         '          <div class="text-[13px] font-medium text-[#9ca3af] whitespace-nowrap">上期生命值</div>' +
         '          <div class="text-[10.5px] text-[#6b7280] mt-0.5 tabular-nums truncate" title="' + escapeHtml(prevSourceBadge) + '">' + escapeHtml(prevSourceBadge) + '</div>' +
@@ -2147,17 +2230,17 @@
         '        <div class="text-right text-[15px] font-medium text-[#9ca3af] tabular-nums whitespace-nowrap">' + prevLvCell + '</div>' +
         '        <div class="text-right text-[15px] font-medium text-[#9ca3af] tabular-nums whitespace-nowrap">' + prevTotalCell + '</div>' +
         '      </div>' +
-        '      <div class="grid grid-cols-[22%_28%_50%] items-center px-3.5 py-2.5 border-b border-[#262236]">' +
+        '      <div class="grid grid-cols-[22%_30%_48%] items-center px-3.5 py-2.5 border-b border-[#262236]">' +
         '        <div class="text-[17px] font-medium text-[#ebe8f8] whitespace-nowrap">生命值</div>' +
         '        <div class="text-right text-[17.5px] font-semibold text-white tabular-nums whitespace-nowrap">' + fmtInt(m.lvHp) + '</div>' +
         '        <div class="text-right text-[17.5px] font-semibold text-white tabular-nums whitespace-nowrap">' + fmtInt(m.totalHp) + hpDiffHtml + '</div>' +
         '      </div>' +
-        '      <div class="grid grid-cols-[22%_28%_50%] items-center px-3.5 py-2.5 border-b border-[#262236]">' +
+        '      <div class="grid grid-cols-[22%_30%_48%] items-center px-3.5 py-2.5 border-b border-[#262236]">' +
         '        <div class="text-[17px] font-medium text-[#ebe8f8] whitespace-nowrap">攻击力</div>' +
         '        <div class="text-right text-[18px] font-medium text-white tabular-nums whitespace-nowrap">' + fmtInt(m.atk) + '</div>' +
         '        <div class="text-right text-[18px] font-medium text-white tabular-nums whitespace-nowrap">' + fmtInt(m.atk) + '</div>' +
         '      </div>' +
-        '      <div class="grid grid-cols-[22%_28%_50%] items-center px-3.5 py-2.5">' +
+        '      <div class="grid grid-cols-[22%_30%_48%] items-center px-3.5 py-2.5">' +
         '        <div class="text-[17px] font-medium text-[#ebe8f8] whitespace-nowrap">积分</div>' +
         '        <div class="text-right text-[18px] font-medium text-white tabular-nums whitespace-nowrap">' + fmtInt(m.lvPoints) + '</div>' +
         '        <div class="text-right text-[18px] font-medium text-white tabular-nums whitespace-nowrap">' + fmtInt(m.totalPoints) + '</div>' +
@@ -2367,7 +2450,7 @@
     function updateControlsCollapseUI() {
       dom.controlsBody.classList.toggle('hidden', state.controlsCollapsed);
       dom.controlsSummaryBar.classList.toggle('hidden', !state.controlsCollapsed);
-      dom.toggleControlsLabel.textContent = state.controlsCollapsed ? '展开筛选 / 期数' : '收起面板';
+      dom.toggleControlsLabel.textContent = state.controlsCollapsed ? '展开面板' : '收起面板';
       dom.toggleControlsChevron.style.transform = state.controlsCollapsed ? 'rotate(0deg)' : 'rotate(180deg)';
       updateControlsSummaryText();
     }
@@ -2718,12 +2801,12 @@
 
     function renderCanvasFromCurrentData() {
       const cfg = MODE_CONFIG[state.mode];
-      dom.exportCanvas.style.width = cfg.width + 'px';
+      dom.sheetCanvas.style.width = cfg.width + 'px';
 
       if (state.mode === 'shiyu') {
-        dom.exportCanvas.innerHTML = renderShiyuSheet(state.currentRenderedData);
+        dom.sheetCanvas.innerHTML = renderShiyuSheet(state.currentRenderedData);
       } else {
-        dom.exportCanvas.innerHTML = renderBossSheet(
+        dom.sheetCanvas.innerHTML = renderBossSheet(
           state.currentRenderedData,
           state.mode === 'boss_hard'
         );
@@ -2760,7 +2843,7 @@
       if (state.viewMode !== 'sheet') return;
       const cfg = MODE_CONFIG[state.mode];
       const nativeW = cfg.width;
-      dom.exportCanvas.style.width = nativeW + 'px';
+      dom.sheetCanvas.style.width = nativeW + 'px';
 
       const availW = Math.max(300, (dom.previewViewport.clientWidth || window.innerWidth) - 8);
       const scale = state.zoomMode === 'fit' ? Math.min(1, availW / nativeW) : 1;
@@ -2768,71 +2851,208 @@
       dom.scaleWrapper.style.transform = 'scale(' + scale + ')';
       dom.scaleOuter.style.width = Math.ceil(nativeW * scale) + 'px';
 
-      const nativeH = dom.exportCanvas.scrollHeight || dom.exportCanvas.offsetHeight || 600;
+      const nativeH = dom.sheetCanvas.scrollHeight || dom.sheetCanvas.offsetHeight || 600;
       dom.scaleOuter.style.height = Math.ceil(nativeH * scale) + 'px';
     }
 
     /* ============================================================================
-     * 11. Lossless PNG Export & Clipboard Copy (With Decode Wait & PixelRatio Fallback)
+     * 11. Fault-Tolerant Export Engine (V1.4.2: Zero Failure on Missing/404 Images)
      * ============================================================================ */
 
-    async function inlineCanvasImages(rootEl) {
-      const imgs = Array.from(rootEl.querySelectorAll('img'));
+    /**
+     * Draw an already-loaded <img> onto a temporary canvas to obtain a Base64 PNG Data URL.
+     * Returns '' if tainted or unable to draw.
+     */
+    function drawLoadedImgToDataUrl(img) {
+      try {
+        if (!img || !img.complete || img.naturalWidth === 0 || img.naturalHeight === 0) {
+          return '';
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return '';
+        ctx.drawImage(img, 0, 0);
+        const url = canvas.toDataURL('image/png');
+        return url && url.startsWith('data:image/') ? url : '';
+      } catch (_) {
+        return '';
+      }
+    }
+
+    /**
+     * Convert a data:image/png;base64,... URL into a Blob for clipboard fallback
+     */
+    function dataUrlToBlob(dataUrl) {
+      const parts = String(dataUrl || '').split(',');
+      if (parts.length < 2) return null;
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : 'image/png';
+      const bin = atob(parts[1]);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        arr[i] = bin.charCodeAt(i);
+      }
+      return new Blob([arr], { type: mime });
+    }
+
+    /**
+     * Prepare every <img> inside container before calling html-to-image:
+     * - Permanently switch broken/404/un-inlinable images to clean fallback badges/SVGs and mark skipExport='1'.
+     * - Inline all valid HTTP(S) images to Base64 Data URLs (fetch w/ timeout -> canvas fallback).
+     * - Decode all data: images before capture.
+     * - NEVER throws on individual image errors.
+     */
+    async function prepareImagesForExport(container) {
+      const restoreFns = [];
+      const imgs = Array.from(container.querySelectorAll('img'));
+
       await Promise.all(
         imgs.map(async (img) => {
-          if (img.classList.contains('hidden')) return;
+          try {
+            if (!img.isConnected) return;
 
-          if (!img.complete) {
-            await new Promise((resolve) => {
-              const done = () => resolve();
-              img.addEventListener('load', done, { once: true });
-              img.addEventListener('error', done, { once: true });
-              setTimeout(done, 2500);
-            });
-          }
-
-          if (img.classList.contains('hidden')) return;
-
-          const src = img.currentSrc || img.getAttribute('src') || '';
-          if (!src) return;
-
-          if (src.startsWith('data:')) {
-            if (typeof img.decode === 'function') {
-              await img.decode().catch(() => {});
-            }
-            return;
-          }
-
-          let dataUrl = await fetchImageAsDataUrl(src);
-          if (!dataUrl && img.dataset.candidates) {
-            try {
-              const cands = JSON.parse(img.dataset.candidates);
-              for (const cUrl of cands) {
-                if (cUrl === src) continue;
-                dataUrl = await fetchImageAsDataUrl(cUrl);
-                if (dataUrl) break;
+            const failThisImage = () => {
+              if (img.dataset.elementKey) {
+                switchElementImgToSvg(img);
+              } else if (img.dataset.avatarImg === '1' || (img.parentElement && img.parentElement.querySelector('[data-avatar-fallback]'))) {
+                switchAvatarImgToFallback(img);
+              } else {
+                const prevSrc = img.getAttribute('src');
+                const prevDisplay = img.style.display;
+                img.dataset.imgFailed = '1';
+                img.dataset.skipExport = '1';
+                img.removeAttribute('src');
+                img.style.display = 'none';
+                restoreFns.push(() => {
+                  if (prevSrc) img.setAttribute('src', prevSrc);
+                  img.style.display = prevDisplay;
+                  delete img.dataset.skipExport;
+                });
               }
-            } catch (_) {
-              // ignore
-            }
-          }
+            };
 
-          if (dataUrl) {
+            const rawSrcAttr = (img.getAttribute('src') || '').trim();
+            if (img.dataset.imgFailed === '1' || img.dataset.skipExport === '1' || !rawSrcAttr) {
+              failThisImage();
+              return;
+            }
+
+            // Wait briefly if a live network image is still mid-flight
+            if (!rawSrcAttr.startsWith('data:') && !img.complete) {
+              await new Promise((resolve) => {
+                const done = () => resolve();
+                img.addEventListener('load', done, { once: true });
+                img.addEventListener('error', done, { once: true });
+                setTimeout(done, 3000);
+              });
+            }
+
+            if (!img.isConnected) return;
+
+            const currentAttr = (img.getAttribute('src') || '').trim();
+            const currentUrl = img.currentSrc || currentAttr;
+
+            if (img.dataset.imgFailed === '1' || img.dataset.skipExport === '1' || !currentAttr) {
+              failThisImage();
+              return;
+            }
+
+            // Already a data: URL
+            if (currentAttr.startsWith('data:')) {
+              try {
+                if (typeof img.decode === 'function') {
+                  await img.decode();
+                }
+              } catch (_) {
+                if (img.naturalWidth === 0) {
+                  failThisImage();
+                  return;
+                }
+              }
+              if (img.naturalWidth === 0) {
+                failThisImage();
+              }
+              return;
+            }
+
+            // HTTP(S) image -> attempt CORS fetch inline (6000ms timeout) -> canvas fallback -> candidate chain
+            let dataUrl = '';
+            if (/^https?:\/\//i.test(currentUrl)) {
+              dataUrl = await fetchImageAsDataUrl(currentUrl, 6000);
+              if (!dataUrl && img.complete && img.naturalWidth > 0) {
+                dataUrl = drawLoadedImgToDataUrl(img);
+              }
+            }
+
+            if (!dataUrl && img.dataset.candidates) {
+              try {
+                const cands = JSON.parse(img.dataset.candidates);
+                for (const cUrl of cands) {
+                  if (!cUrl || cUrl === currentUrl) continue;
+                  dataUrl = await fetchImageAsDataUrl(cUrl, 5000);
+                  if (dataUrl) break;
+                }
+              } catch (_) {
+                // ignore malformed candidate list
+              }
+            }
+
+            if (!dataUrl || !dataUrl.startsWith('data:image/')) {
+              failThisImage();
+              return;
+            }
+
             img.removeAttribute('crossorigin');
             img.src = dataUrl;
-            if (typeof img.decode === 'function') {
-              await img.decode().catch(() => {});
+            try {
+              if (typeof img.decode === 'function') {
+                await img.decode();
+              }
+            } catch (_) {
+              if (img.naturalWidth === 0) {
+                failThisImage();
+                return;
+              }
             }
-          } else {
-            img.classList.add('hidden');
-            const fallbackEl = img.nextElementSibling;
-            if (fallbackEl) {
-              fallbackEl.classList.remove('hidden');
-              fallbackEl.classList.add('flex');
+
+            if (img.naturalWidth === 0) {
+              failThisImage();
+            }
+          } catch (_) {
+            // Hard safety net: never let a single image error abort export
+            try {
+              if (img.dataset.elementKey) {
+                switchElementImgToSvg(img);
+              } else {
+                switchAvatarImgToFallback(img);
+              }
+            } catch (__) {
+              // ignore
             }
           }
         })
       );
+
+      const fallbackAvatarCount = container.querySelectorAll('[data-avatar-fallback][data-fallback-active="1"]').length;
+      return { restoreFns, fallbackAvatarCount };
+    }
+
+    /**
+     * Strict html-to-image node filter: excludes any failed/non-inlined/broken <img>
+     */
+    function exportNodeFilter(node) {
+      if (node && node.nodeType === 1) {
+        if (node.dataset && node.dataset.skipExport === '1') return false;
+        if (node.tagName === 'IMG') {
+          const srcAttr = node.getAttribute('src') || '';
+          if (!srcAttr || !srcAttr.startsWith('data:') || !node.complete || node.naturalWidth === 0) {
+            return false;
+          }
+        }
+      }
+      return true;
     }
 
     async function captureExport(asBlob) {
@@ -2852,6 +3072,7 @@
       const prevOuterW = dom.scaleOuter.style.width;
       const prevOuterH = dom.scaleOuter.style.height;
       const wasOffscreen = dom.previewViewport.classList.contains('sheet-offscreen');
+      let restoreFns = [];
 
       try {
         if (wasOffscreen) {
@@ -2859,38 +3080,55 @@
           dom.previewViewport.classList.add('sheet-capturing');
         }
 
-        dom.exportCanvas.style.width = cfg.width + 'px';
+        dom.sheetCanvas.style.width = cfg.width + 'px';
         dom.scaleWrapper.style.transform = 'scale(1)';
         dom.scaleOuter.style.width = cfg.width + 'px';
         dom.scaleOuter.style.height = 'auto';
 
-        await inlineCanvasImages(dom.exportCanvas);
+        const prep = await prepareImagesForExport(dom.sheetCanvas);
+        restoreFns = prep.restoreFns;
+        const fallbackAvatarCount = prep.fallbackAvatarCount;
+
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-        const targetH = dom.exportCanvas.scrollHeight || dom.exportCanvas.offsetHeight;
-        // Try 2x first; fall back to 1.5x and 1x if mobile/device canvas area limit is exceeded
+        const targetH = dom.sheetCanvas.scrollHeight || dom.sheetCanvas.offsetHeight;
+        // Try 2x first; fall back to 1.5x and 1x if device canvas area limit is exceeded
         const ratios = [cfg.pixelRatio, 1.5, 1];
         let lastErr = null;
 
         for (const ratio of ratios) {
-          try {
-            const opts = {
-              pixelRatio: ratio,
-              backgroundColor: '#000000',
-              width: cfg.width,
-              height: targetH,
-              cacheBust: false,
-              skipFonts: true,
-            };
+          const opts = {
+            pixelRatio: ratio,
+            backgroundColor: '#000000',
+            width: cfg.width,
+            height: targetH,
+            cacheBust: false,
+            skipFonts: true,
+            imagePlaceholder: TRANSPARENT_PIXEL,
+            filter: exportNodeFilter,
+          };
 
+          try {
             if (asBlob) {
-              const blob = await window.htmlToImage.toBlob(dom.exportCanvas, opts);
+              let blob = null;
+              try {
+                blob = await window.htmlToImage.toBlob(dom.sheetCanvas, opts);
+              } catch (_) {
+                blob = null;
+              }
+              if (!blob) {
+                const fallbackPng = await window.htmlToImage.toPng(dom.sheetCanvas, opts);
+                if (fallbackPng && fallbackPng !== 'data:,') {
+                  blob = dataUrlToBlob(fallbackPng);
+                }
+              }
               if (!blob) throw new Error('生成 PNG Blob 为空');
-              return { result: blob, ratio };
+              return { result: blob, ratio, fallbackAvatarCount };
             }
-            const dataUrl = await window.htmlToImage.toPng(dom.exportCanvas, opts);
+
+            const dataUrl = await window.htmlToImage.toPng(dom.sheetCanvas, opts);
             if (!dataUrl || dataUrl === 'data:,') throw new Error('生成 PNG DataURL 为空');
-            return { result: dataUrl, ratio };
+            return { result: dataUrl, ratio, fallbackAvatarCount };
           } catch (err) {
             lastErr = err;
           }
@@ -2898,6 +3136,13 @@
 
         throw lastErr || new Error('画布渲染失败');
       } finally {
+        for (const fn of restoreFns) {
+          try {
+            fn();
+          } catch (_) {
+            // ignore restore errors
+          }
+        }
         if (wasOffscreen) {
           dom.previewViewport.classList.remove('sheet-capturing');
           dom.previewViewport.classList.add('sheet-offscreen');
@@ -2920,7 +3165,7 @@
     async function handleDownloadPng() {
       setExportButtonsBusy(true, '正在渲染 PNG...');
       try {
-        const { result: dataUrl, ratio } = await captureExport(false);
+        const { result: dataUrl, ratio, fallbackAvatarCount } = await captureExport(false);
         const a = document.createElement('a');
         const safeName = (state.title || computeAutoTitleForOption(null))
           .replace(/[\\/:*?"<>|\s]+/g, '_')
@@ -2930,7 +3175,10 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        showToast(ratio + 'x 高清 PNG 已开始下载', 'success');
+        const suffix = fallbackAvatarCount > 0
+          ? ' · ' + fallbackAvatarCount + ' 个未上传头像已自动使用占位徽章'
+          : '';
+        showToast('已下载高清 PNG (' + ratio + 'x)' + suffix, 'success');
       } catch (err) {
         showToast('导出失败：' + formatExportError(err), 'error');
       } finally {
@@ -2945,9 +3193,12 @@
           showToast('当前浏览器环境不支持图片剪贴板（本地 file:// 请改用“下载 PNG”）', 'warn');
           return;
         }
-        const { result: blob, ratio } = await captureExport(true);
+        const { result: blob, ratio, fallbackAvatarCount } = await captureExport(true);
         await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })]);
-        showToast(ratio + 'x 高清图片已复制到剪贴板，可直接 Ctrl+V 粘贴', 'success');
+        const suffix = fallbackAvatarCount > 0
+          ? ' · ' + fallbackAvatarCount + ' 个未上传头像已自动使用占位徽章'
+          : '';
+        showToast('已复制高清图片 (' + ratio + 'x)' + suffix, 'success');
       } catch (err) {
         showToast('复制失败（非 HTTPS 页面可能受权限限制，请改用下载）：' + formatExportError(err), 'warn');
       } finally {
